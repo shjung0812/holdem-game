@@ -43,13 +43,12 @@ def register(email, password, nickname):
     if not nickname or len(nickname) > 18:
         raise AuthError('닉네임은 1~18자로 입력해 주세요.')
     created = repo.create_user(secrets.token_hex(16), email, nickname, PASSWORD.hash(password))
-    if created:
-        issue_email(repo.get_user(email), 'verify')
-    # Duplicate addresses get the same response; resend is a separate operation.
+    if not created:
+        raise AuthError('이미 가입된 이메일입니다.', 409)
 
 def resend(email, purpose):
     user = repo.get_user(normalize_email(email))
-    if user and ((purpose == 'verify' and not user['verified']) or (purpose == 'reset' and user['verified'])):
+    if user and ((purpose == 'verify' and not user['verified']) or purpose == 'reset'):
         issue_email(user, purpose)
 
 def verify(email, password, code):
@@ -74,11 +73,11 @@ def login(email, password):
     user = repo.get_user(email)
     try:
         PASSWORD.verify(user['password_hash'] if user else DUMMY_HASH, password)
-        valid = bool(user and user['verified'])
+        valid = bool(user)
     except (VerificationError, InvalidHashError):
         valid = False
     if not valid:
-        raise AuthError('이메일, 비밀번호 또는 이메일 인증 상태를 확인해 주세요.', 401)
+        raise AuthError('이메일 또는 비밀번호를 확인해 주세요.', 401)
     token = secrets.token_urlsafe(32)
     repo.create_session(digest(token), user['id'], time.time() + SESSION_SECONDS)
     return token, {'id':user['id'], 'nickname':user['nickname']}

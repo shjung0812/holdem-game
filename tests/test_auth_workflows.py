@@ -19,12 +19,8 @@ class MemoryAuthRepository:
         return self.users.get(email)
 
     def create_user(self, user_id, email, nickname, password_hash):
-        old = self.users.get(email)
-        if old and old['verified']:
+        if email in self.users:
             return False
-        if old:
-            user_id = old['id']
-            self.tokens = {key:value for key,value in self.tokens.items() if value['user_id'] != user_id}
         self.users[email] = dict(id=user_id,email=email,nickname=nickname,password_hash=password_hash,verified=False)
         return True
 
@@ -75,39 +71,39 @@ class AuthWorkflowTests(unittest.TestCase):
         path = max((self.base/'outbox').glob('*.txt'), key=lambda p:p.stat().st_mtime_ns)
         return re.search(r'확인 코드: (\S+)', path.read_text()).group(1)
 
-    def test_four_character_password(self):
+    def test_signup_requires_no_email_code_and_allows_login(self):
         with self.assertRaises(auth.AuthError):
             auth.register('short@example.test', '123', 'short')
         auth.register('short@example.test', '1234', 'short')
-        auth.verify('short@example.test', '1234', self.code())
-        auth.login('short@example.test', '1234')
-
-    def test_pending_registration_cannot_verify_with_another_password(self):
-        auth.register('one@example.test', 'attackerpassword1', 'one')
-        old_code = self.code()
-        auth.register('one@example.test', 'ownerpassword123', 'owner')
-        new_code = self.code()
-        with self.assertRaises(auth.AuthError):
-            auth.verify('one@example.test', 'attackerpassword1', new_code)
-        with self.assertRaises(auth.AuthError):
-            auth.verify('one@example.test', 'ownerpassword123', old_code)
-        auth.verify('one@example.test', 'ownerpassword123', new_code)
-        token, user = auth.login('one@example.test', 'ownerpassword123')
-        self.assertEqual(user['nickname'], 'owner')
+        self.assertFalse((self.base/'outbox').exists())
+        token, user = auth.login('short@example.test', '1234')
         self.assertEqual(auth.current_user(token)['id'], user['id'])
-        with self.assertRaises(auth.AuthError):
-            auth.login('one@example.test', 'attackerpassword1')
 
-    def test_expired_email_token_is_rejected(self):
+    def test_duplicate_email_does_not_replace_existing_account(self):
+        auth.register('one@example.test', 'original', 'one')
+        with self.assertRaises(auth.AuthError) as error:
+            auth.register(' ONE@example.test ', 'replacement', 'other')
+        self.assertEqual(error.exception.status, 409)
+        _, user = auth.login('one@example.test', 'original')
+        self.assertEqual(user['nickname'], 'one')
+        with self.assertRaises(auth.AuthError):
+            auth.login('one@example.test', 'replacement')
+
+    def test_legacy_unverified_account_can_log_in(self):
+        auth.register('old@example.test', 'oldpassword', 'old')
+        self.assertFalse(self.repo.get_user('old@example.test')['verified'])
+        auth.login('old@example.test', 'oldpassword')
+
+    def test_expired_reset_token_is_rejected(self):
         auth.register('two@example.test', 'testpassword123', 'two')
+        auth.resend('two@example.test', 'reset')
         code = self.code()
         self.repo.tokens[auth.digest(code)]['expires'] = 0
         with self.assertRaises(auth.AuthError):
-            auth.verify('two@example.test', 'testpassword123', code)
+            auth.reset_password(code, 'newpassword')
 
     def test_reset_revokes_prior_sessions(self):
         auth.register('three@example.test', 'oldpassword123', 'three')
-        auth.verify('three@example.test', 'oldpassword123', self.code())
         token, _ = auth.login('three@example.test', 'oldpassword123')
         auth.resend('three@example.test', 'reset')
         code = self.code()
@@ -117,9 +113,10 @@ class AuthWorkflowTests(unittest.TestCase):
             auth.reset_password(code, 'newpassword123')
         auth.login('three@example.test', 'newpassword123')
 
-    def test_outbox_is_not_available_in_production(self):
+    def test_reset_outbox_is_not_available_in_production(self):
+        auth.register('four@example.test', 'testpassword123', 'four')
         with patch.dict(os.environ, {'RIVER_APP_ENV':'production','RIVER_MAIL_MODE':'outbox'}):
             with self.assertRaises(RuntimeError):
-                auth.register('four@example.test', 'testpassword123', 'four')
+                auth.resend('four@example.test', 'reset')
 
 if __name__ == '__main__': unittest.main()

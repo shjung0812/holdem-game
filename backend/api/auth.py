@@ -61,8 +61,8 @@ def mail_action(callback, *args):
 
 @router.post('/register', dependencies=[Depends(rate_limit)])
 def register(body: Registration):
-    mail_action(auth.register, body.email, body.password, body.nickname)
-    return {'message':'가입 요청을 처리했습니다. 이메일 확인 코드를 확인해 주세요.'}
+    auth.register(body.email, body.password, body.nickname)
+    return {'message':'회원가입이 완료되었습니다. 로그인해 주세요.'}
 
 @router.post('/verify-email', dependencies=[Depends(rate_limit)])
 def verify_email(body: Verification):

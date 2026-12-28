@@ -24,8 +24,6 @@ export const setAutoStart = (session, enabled) => request('/api/settings/auto-st
 export const authMe = () => request('/api/auth/me');
 export const authLogin = (email, password) => request('/api/auth/login', { email, password });
 export const authRegister = (email, password, nickname) => request('/api/auth/register', { email, password, nickname });
-export const authVerify = (email, password, code) => request('/api/auth/verify-email', { email, password, code });
-export const authResend = email => request('/api/auth/resend-verification', { email });
 export const authResetRequest = email => request('/api/auth/password-reset/request', { email });
 export const authResetConfirm = (code, password) => request('/api/auth/password-reset/confirm', { code, password });
 export const authLogout = () => request('/api/auth/logout', {});

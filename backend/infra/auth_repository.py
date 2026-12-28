@@ -100,20 +100,16 @@ def get_user(email):
 
 def create_user(user_id, email, nickname, password_hash):
     with connect() as db, db.cursor() as cursor:
-        # The upsert acquires the unique-email row lock, including on concurrent signup.
+        # The unique email constraint also handles concurrent registrations.
         cursor.execute('''INSERT INTO river_auth_users (id,email,nickname,password_hash)
                           VALUES (%s,%s,%s,%s) ON DUPLICATE KEY UPDATE email=email''',
                        (user_id, email, nickname, password_hash))
-        cursor.execute('SELECT id,verified FROM river_auth_users WHERE email=%s FOR UPDATE', (email,))
+        cursor.execute('SELECT id FROM river_auth_users WHERE email=%s', (email,))
         existing = cursor.fetchone()
         if not existing:
             raise RuntimeError('사용자 계정을 저장하지 못했습니다.')
-        if existing['verified']:
-            return False
-        if existing['id'] != user_id:
-            cursor.execute('UPDATE river_auth_users SET nickname=%s, password_hash=%s WHERE id=%s', (nickname,password_hash,existing['id']))
-            cursor.execute('DELETE FROM river_auth_email_tokens WHERE user_id=%s', (existing['id'],))
-        return True
+        return existing['id'] == user_id
+
 
 
 def issue_token(token_hash, user_id, purpose, expires):
@@ -137,7 +133,7 @@ def consume_token(token_hash, purpose, password_hash=None, user_id=None):
         if purpose == 'verify':
             cursor.execute('UPDATE river_auth_users SET verified=1 WHERE id=%s', (row['user_id'],))
         else:
-            cursor.execute('UPDATE river_auth_users SET password_hash=%s WHERE id=%s AND verified=1', (password_hash,row['user_id']))
+            cursor.execute('UPDATE river_auth_users SET password_hash=%s WHERE id=%s', (password_hash,row['user_id']))
             cursor.execute('DELETE FROM river_auth_sessions WHERE user_id=%s', (row['user_id'],))
         cursor.execute('DELETE FROM river_auth_email_tokens WHERE user_id=%s AND purpose=%s', (row['user_id'],purpose))
         return True
@@ -153,7 +149,7 @@ def session_user(token_hash):
     with connect() as db, db.cursor() as cursor:
         cursor.execute('''SELECT u.id, u.nickname FROM river_auth_sessions s
                           JOIN river_auth_users u ON u.id=s.user_id
-                          WHERE s.token_hash=%s AND s.expires>%s AND u.verified=1''', (token_hash,time.time()))
+                          WHERE s.token_hash=%s AND s.expires>%s''', (token_hash,time.time()))
         return cursor.fetchone()
 
 
