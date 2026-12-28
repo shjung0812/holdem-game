@@ -1,0 +1,231 @@
+import secrets
+import hashlib
+import time
+from .cards import new_deck, score_hand, NAMES
+
+
+class GameError(Exception):
+    pass
+
+
+def player(name, *, ai=False):
+    return dict(id=secrets.token_hex(12), name=name, ai=ai, chips=1000, holeCards=[], folded=False, allIn=False, streetBet=0, handContribution=0)
+
+
+def create_room(name, code, ai=False):
+    host = player(name)
+    return dict(code=code, hostId=host['id'], players=[host, *([player('Upstage AI', ai=True)] if ai else [])], handNumber=0,
+        dealerIndex=0, phase='lobby', deck=[], board=[], pot=0, currentBet=0, minimumRaise=20, turnIndex=None,
+        actedPlayerIds=[], smallBlind=10, bigBlind=20, message='호스트가 게임을 시작하면 첫 핸드가 시작됩니다.', result=None,
+        reveal=None, nextHandAt=None, autoStart=False, nextTimerId=0,
+        turnVersion=None, turnReadyAt=None, turnEndsAt=None, lastAction=None,
+        version=0, history=[], messages=[], aiThinking=False)
+
+
+def next_index(room, start, predicate):
+    for offset in range(1, len(room['players']) + 1):
+        index = (start + offset) % len(room['players'])
+        if predicate(room['players'][index]):
+            return index
+    return None
+
+
+def active(room):
+    return [p for p in room['players'] if not p['folded'] and not p['allIn']]
+
+
+def live(room):
+    return [p for p in room['players'] if not p['folded']]
+
+
+def pay(room, p, amount):
+    amount = min(amount, p['chips'])
+    p['chips'] -= amount
+    p['streetBet'] += amount
+    p['handContribution'] += amount
+    room['pot'] += amount
+    p['allIn'] = p['chips'] == 0
+    return amount
+
+
+def start_hand(room):
+    if sum(p['chips'] > 0 for p in room['players']) < 2:
+        raise GameError('칩이 있는 플레이어가 2명 이상 필요합니다.')
+    if room['handNumber']:
+        room['dealerIndex'] = next_index(room, room['dealerIndex'], lambda p: p['chips'] > 0)
+    room.update(result=None, reveal=None, nextHandAt=None, handNumber=room['handNumber']+1,
+        deck=new_deck(), board=[], pot=0, currentBet=0, minimumRaise=room['bigBlind'], actedPlayerIds=[], history=[], lastAction=None)
+    for p in room['players']:
+        p.update(holeCards=[], folded=p['chips'] <= 0, allIn=False, streetBet=0, handContribution=0)
+        if not p['folded']:
+            p['holeCards'] = [room['deck'].pop(), room['deck'].pop()]
+    eligible = [p for p in room['players'] if not p['folded']]
+    dealer = room['dealerIndex']
+    sb = dealer if len(eligible) == 2 else next_index(room, dealer, lambda p: not p['folded'])
+    bb = next_index(room, sb, lambda p: not p['folded'])
+    pay(room, room['players'][sb], room['smallBlind'])
+    pay(room, room['players'][bb], room['bigBlind'])
+    room['currentBet'] = max(p['streetBet'] for p in room['players'])
+    room['turnIndex'] = next_index(room, bb, lambda p: not p['folded'] and not p['allIn'])
+    room['phase'] = 'preflop'
+    room['message'] = f"핸드 {room['handNumber']} 시작 · 블라인드 {room['smallBlind']}/{room['bigBlind']}"
+    room['version'] += 1
+    remaining = active(room)
+    if not remaining or (len(remaining) == 1 and remaining[0]['streetBet'] >= room['currentBet']):
+        advance(room)
+
+
+def begin_showdown(room):
+    players = room['players']
+    dealer = room['dealerIndex']
+    order = players[dealer+1:] + players[:dealer+1]
+    room.update(reveal={'pending': [p['id'] for p in order if not p['folded']], 'shown': [], 'delay': 1.0},
+        phase='revealing', turnIndex=None, message='쇼다운 합니다')
+
+
+def advance(room):
+    if len(live(room)) <= 1:
+        settle(room)
+        return
+    streets = ['preflop', 'flop', 'turn', 'river']
+    idx = streets.index(room['phase'])
+    if idx == 3 or len(active(room)) <= 1:
+        begin_showdown(room)
+        return
+    room['phase'] = streets[idx+1]
+    for p in room['players']:
+        p['streetBet'] = 0
+    room.update(currentBet=0, minimumRaise=room['bigBlind'], actedPlayerIds=[])
+    for _ in range(3 if room['phase'] == 'flop' else 1):
+        room['board'].append(room['deck'].pop())
+    room['turnIndex'] = next_index(room, room['dealerIndex'], lambda p: not p['folded'] and not p['allIn'])
+    room['message'] = {'flop': '플롭이 열렸습니다.', 'turn': '턴 카드가 열렸습니다.', 'river': '리버 카드가 열렸습니다.'}[room['phase']]
+
+
+def act(room, player_id, action, amount=None):
+    idx = room['turnIndex']
+    if idx is None or room['players'][idx]['id'] != player_id:
+        raise GameError('현재 차례가 아닙니다.')
+    p = room['players'][idx]
+    owed = room['currentBet'] - p['streetBet']
+    raised = False
+    if action == 'fold':
+        p['folded'] = True
+        label = '폴드'
+    elif action == 'check':
+        if owed > 0:
+            raise GameError('콜 또는 폴드를 선택해 주세요.')
+        label = '체크'
+    elif action == 'call' or (action == 'allin' and p['chips'] <= owed):
+        if owed <= 0:
+            raise GameError('체크할 수 있습니다.')
+        label = f"콜 {pay(room, p, owed)}"
+    elif action in ('raise', 'allin'):
+        target = p['streetBet'] + p['chips'] if action == 'allin' else amount
+        if isinstance(target, bool) or not isinstance(target, int) or target <= room['currentBet'] or target > p['streetBet'] + p['chips']:
+            raise GameError('베팅 금액이 올바르지 않습니다.')
+        increase = target - room['currentBet']
+        if increase < room['minimumRaise'] and target < p['streetBet'] + p['chips']:
+            raise GameError(f"최소 레이즈는 {room['minimumRaise']}칩입니다.")
+        pay(room, p, target - p['streetBet'])
+        if increase >= room['minimumRaise']:
+            room['minimumRaise'] = increase
+        room['currentBet'] = target
+        label = f"{'올인' if p['allIn'] else '레이즈'} {target}"
+        raised = True
+    else:
+        raise GameError('지원하지 않는 액션입니다.')
+    room['history'].append({'phase': room['phase'], 'player': p['name'], 'action': label})
+    room['lastAction'] = {'playerId': p['id'], 'name': p['name'], 'action': label}
+    room['message'] = f"{p['name']}님 {label}"
+    room['version'] += 1
+    if len(live(room)) == 1:
+        settle(room)
+        return
+    if raised:
+        room['actedPlayerIds'] = [p['id']]
+    elif p['id'] not in room['actedPlayerIds']:
+        room['actedPlayerIds'].append(p['id'])
+    remaining = active(room)
+    complete = all(q['id'] in room['actedPlayerIds'] and q['streetBet'] == room['currentBet'] for q in remaining)
+    if complete or (len(remaining) == 1 and remaining[0]['streetBet'] >= room['currentBet']):
+        advance(room)
+    else:
+        room['turnIndex'] = next_index(room, idx, lambda q: not q['folded'] and not q['allIn'])
+        if room['turnIndex'] is None:
+            advance(room)
+
+
+def reveal_step(room):
+    reveal = room['reveal']
+    if reveal['pending']:
+        reveal['shown'].append(reveal['pending'].pop(0))
+        reveal['delay'] = .15 if reveal['pending'] else (.5 if len(room['board']) == 5 else .7)
+        room['message'] = '플레이어 패 공개'
+    elif len(room['board']) < 5:
+        for _ in range(3 if not room['board'] else 1):
+            room['board'].append(room['deck'].pop())
+        room['message'] = {3:'플롭 공개', 4:'턴 공개', 5:'리버 공개'}[len(room['board'])]
+        reveal['delay'] = .5 if len(room['board']) == 5 else .7
+    else:
+        room['reveal'] = None
+        settle(room)
+    room['version'] += 1
+
+
+def settle(room):
+    contenders = live(room)
+    fold_win = len(contenders) == 1
+    scores = {} if fold_win else {p['id']: score_hand(p['holeCards'] + room['board']) for p in contenders}
+    results = [dict(id=p['id'], name=p['name'], payout=0, refund=0, won=False, split=False,
+        rank=NAMES[scores[p['id']][0]] if p['id'] in scores else '', played=bool(p['holeCards']), folded=p['folded']) for p in room['players']]
+    entries = {entry['id']: entry for entry in results}
+    previous = 0
+    for level in sorted({p['handContribution'] for p in room['players'] if p['handContribution']}):
+        contributors = [p for p in room['players'] if p['handContribution'] >= level]
+        pot = (level - previous) * len(contributors)
+        previous = level
+        if len(contributors) == 1 and not fold_win:
+            entries[contributors[0]['id']]['refund'] += pot
+            continue
+        eligible = contenders if fold_win else [p for p in contributors if not p['folded']]
+        winners = eligible if fold_win else [p for p in eligible if scores[p['id']] == max(scores[q['id']] for q in eligible)]
+        for i, p in enumerate(winners):
+            entry = entries[p['id']]
+            entry['payout'] += pot // len(winners) + (i < pot % len(winners))
+            entry['won'] = True
+            entry['split'] |= len(winners) > 1
+    for p in room['players']:
+        result = entries[p['id']]
+        p['chips'] += result['payout'] + result['refund']
+        result['net'] = result['payout'] + result['refund'] - p['handContribution']
+    room.update(result={'foldWin': fold_win, 'players': results}, phase='showdown', turnIndex=None,
+        message=' / '.join(f"{r['name']} · {r['rank'] or '폴드 승리'} · {r['payout']:,}칩 획득" for r in results if r['won']))
+
+
+def view(room, player_id):
+    # A player's session ID grants access, so other seats receive stable opaque IDs.
+    def public_id(value):
+        return value if value == player_id else hashlib.sha256(value.encode()).hexdigest()[:24]
+
+    players = []
+    for i, p in enumerate(room['players']):
+        shown = room['reveal'] and p['id'] in room['reveal']['shown']
+        visible = p['id'] == player_id or shown or (room['phase'] == 'showdown' and not room['result']['foldWin'] and not p['folded'])
+        rank = ''
+        if shown and len(room['board']) >= 3:
+            rank = NAMES[score_hand(p['holeCards'] + room['board'])[0]]
+        if room['result']:
+            rank = next(r['rank'] for r in room['result']['players'] if r['id'] == p['id'])
+        players.append(dict(id=public_id(p['id']), name=p['name'], chips=p['chips'], streetBet=p['streetBet'], folded=p['folded'],
+            allIn=p['allIn'], isDealer=i == room['dealerIndex'], isHost=p['id'] == room['hostId'], isAI=p['ai'], rankLabel=rank,
+            won=bool(room['result'] and next(r['won'] for r in room['result']['players'] if r['id'] == p['id'])),
+            holeCards=p['holeCards'] if visible else []))
+    result = dict(room['result'], players=[dict(entry, id=public_id(entry['id'])) for entry in room['result']['players']]) if room['result'] else None
+    last_action = room.get('lastAction')
+    last_action = dict(last_action, playerId=public_id(last_action['playerId'])) if last_action else None
+    return dict(code=room['code'], phase=room['phase'], handNumber=room['handNumber'], board=room['board'], pot=room['pot'],
+        currentBet=room['currentBet'], minimumRaise=room['minimumRaise'], turnPlayerId=public_id(room['players'][room['turnIndex']]['id']) if room['turnIndex'] is not None else None,
+        players=players, result=result, nextHandSeconds=max(0, int(room['nextHandAt']-time.time()+.999)) if room['nextHandAt'] else None,
+        message=room['message'], smallBlind=room['smallBlind'], bigBlind=room['bigBlind'], chat=room['messages'][-40:], aiThinking=room['aiThinking'],
+        autoStart=room['autoStart'], turnVersion=room['turnVersion'], turnReadyAt=room['turnReadyAt'], turnEndsAt=room['turnEndsAt'], serverTime=time.time(), lastAction=last_action)

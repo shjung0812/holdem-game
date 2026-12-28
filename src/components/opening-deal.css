@@ -1,0 +1,39 @@
+.opening-deal {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.pitch-back {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 40px;
+  aspect-ratio: 5 / 7;
+  border: 2px solid #fff0cb;
+  border-radius: 5px;
+  background:
+    linear-gradient(120deg, #f6d58a55, transparent 45%),
+    repeating-linear-gradient(45deg, transparent 0 5px, #f9d99545 5px 6px),
+    repeating-linear-gradient(-45deg, #572d45 0 5px, #8e5966 5px 6px);
+  box-shadow: inset 0 0 0 2px #6c4150, 0 2px 0 #aa845a, 0 0 10px #f5bc5f8c, 0 7px 12px #130c1a66;
+  opacity: 0;
+}
+.pitch-back::after {
+  content: '♦';
+  position: absolute;
+  inset: 4px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #eccb8c;
+  border-radius: 2px;
+  color: #ffe6af;
+  font: 19px Georgia, serif;
+  text-shadow: 0 1px 3px #30212c;
+}
+.pitch-pack {
+  transform: translate(-50%, -50%) rotate(-18deg) scale(.84);
+  box-shadow: 1px 2px #cfb99c, 2px 3px #52373e, 3px 5px #dfc7aa, 0 0 22px #ffc46988;
+}
+/* The deal controls the reveal while the private cards are on the table. */
+.opening-deal ~ .hand-controls .pocket-cards { animation: none; }

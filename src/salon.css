@@ -1,0 +1,394 @@
+/* A brass rail, emerald felt and warm, low light frame the playing surface. */
+.salon {
+  --brass: #d9b678;
+  max-width: none;
+  padding-inline: max(3vw, calc((100vw - 1340px) / 2));
+  background:
+    repeating-linear-gradient(118deg, transparent 0 11px, #d6a28505 12px 13px),
+    radial-gradient(ellipse at 50% 25%, #512c39, #211a26 60%, #14171e);
+}
+.salon .topbar { border-color: #c8a47538; }
+.salon .brand { text-decoration: none; color: #fff0d4; }
+.salon .brand-mark, .salon .live-dot { background: var(--brass); }
+.salon .table-wrap { padding: 55px 0 66px; }
+.salon .felt {
+  width: min(1120px, 94%); height: clamp(445px, 55vh, 580px);
+  border: 8px solid #533a30; border-radius: 200px;
+  background:
+    repeating-linear-gradient(62deg, transparent 0 3px, #ffffff05 3px 4px),
+    radial-gradient(ellipse at 48% 33%, #2b7962, #185847 52%, #103e35 87%);
+  box-shadow: 0 0 0 2px #d6b17b, 0 5px 0 5px #34212a, 0 22px 40px #08071199,
+    inset 0 0 0 3px #201f23, inset 0 0 0 11px #25312f, inset 0 0 0 12px #cfb07f88, inset 0 0 48px #031a17aa;
+  transform: none;
+}
+.salon .felt::after { inset: 22px; border-radius: inherit; border-color: #dfd3a129; }
+.salon .table-center { top: 44%; gap: 14px; }
+.salon .pot-label { min-height: 32px; padding: 0 14px; border-radius: 40px; background: #092e25c9; color: #dfd1b0; font-size: 12px; }
+.salon .pot-label strong { margin: 0; color: #ffe7aa; font-size: 19px; }
+.salon .pot-label .chip-bank:empty { display: none; }
+.salon .board .card:not(.empty-card), .salon .pocket-cards .card {
+  color: #242735; background: linear-gradient(145deg, #fffefa, #f5eedc);
+  box-shadow: 0 2px #b4aa90, 0 6px 12px #03181266;
+}
+.salon .card.red:not(.back) { color: #af3142; }
+.salon .center-note { top: 66%; font-size: 13px; max-width: 70%; text-overflow: ellipsis; overflow: hidden; }
+.salon .seat {
+  width: clamp(108px, 12vw, 148px); min-width: 0; padding: 7px;
+  background: linear-gradient(155deg,#393342,#211f2a); border: 1px solid #c7ad876e;
+  border-radius: 12px; color: #fcf1da;
+}
+.salon .seat.is-turn, .salon .player-hand.on-turn { border-color: #f8d895; box-shadow: 0 0 0 2px #e5b46066, 0 6px 18px #0d0c1099; }
+.seat-heading { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.salon .seat-name { text-overflow: ellipsis; overflow: hidden; }
+.monogram {
+  display: grid; place-items: center; flex: 0 0 24px; height: 24px; border-radius: 50%;
+  background: linear-gradient(140deg, #77604d, #4b3448); border: 1px solid #c9ad8777; font: 600 12px serif;
+}
+.salon .seat-cards { height: auto; }
+.salon .seat-cards .card.back { background: repeating-linear-gradient(48deg, #614253 0 3px,#805365 3px 4px); border-color: #e4d8be; }
+.salon .seat-cards .card.back::after { color: #f7dfac; border-color: #decbaa80; }
+.salon .pos-2, .salon .pos-3, .salon .pos-4 { top: -28px; left: 26%; right: auto; transform: translateX(-50%); }
+.salon .pos-3 { left: 50%; }
+.salon .pos-4 { left: 74%; }
+.salon .pos-1, .salon .pos-5 { top: 51%; bottom: auto; transform: translateY(-50%); }
+.salon .pos-1 { left: 1%; right: auto; }
+.salon .pos-5 { right: 1%; left: auto; }
+.salon .player-hand {
+  position: absolute; z-index: 4; bottom: -42px; left: 50%; transform: translateX(-50%);
+  width: max-content; gap: 22px; padding: 10px 20px;
+  background: linear-gradient(130deg, #393642, #25232d 75%); border: 1px solid #c7a674; border-radius: 14px;
+}
+.salon .player-hand h2 { font-size: 11px; margin: 0 0 4px; color: #eee1c9; }
+.salon .player-hand small { color: #e8c982; margin-left: 4px; }
+.salon .player-balance { border-color: #d2bc953b; }
+.hero-name { font-size: 14px; font-weight: 700; margin-bottom: 5px; max-width: 115px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-bet, .hero-status { font-size: 11px; color: #e5d0ae; }
+.salon .bottom-panel { border-color: #c9a8724d; padding: 14px 0; }
+.salon .control-row { min-height: 0; justify-content: center; }
+.salon .control-row:empty { display: none; }
+.salon .action-btn, .salon .start { min-height: 46px; border-radius: 8px; font-size: 14px; }
+.salon .actions > .action-btn:first-child { background: #563444; border-color: #996571; }
+.salon .action-btn.accent, .salon .start { background: #e4c68b; border-color: #efdaaa; color: #302518; }
+@media (max-width: 760px) {
+  .salon { padding-inline: 10px; }
+  .salon .table-wrap { padding: 14px 0; }
+  .salon .felt { width: 100%; height: auto; border-radius: 34px; padding: 9px; gap: 7px 3px; }
+  .salon .felt::after { inset: 5px; }
+  .salon .felt .seat { position: relative; inset: auto; transform: none; width: 100%; min-width: 0; padding: 5px 2px; align-self: center; }
+  .salon .pos-2 { grid-column: 1; } .salon .pos-4 { grid-column: 3; }
+  .salon .pos-1 { grid-column: 1; } .salon .pos-5 { grid-column: 3; }
+  .salon .table-center { gap: 5px; }
+  .salon .felt .center-note { max-width: 100%; }
+  .salon .player-hand { position: relative; inset: auto; transform: none; grid-row: 5; grid-column: 1 / -1; width: 100%; padding: 10px; gap: 8px; }
+  .salon .hero-name { max-width: 92px; }
+  .salon .raise-wrap { grid-column: 1 / -1; }
+}
+
+/* Reserve space for action controls and betting details so turns do not move the table. */
+.salon .table-wrap { flex: 0 0 auto; }
+.salon .control-row, .salon .control-row:empty { display: flex; min-height: 72px; }
+.salon .status-line { min-height: 42px; }
+.salon .pot-label { height: 42px; }
+.salon .player-balance > .chip-bank { height: 40px; min-height: 40px; align-items: flex-end; }
+.salon .my-bet { display: flex; align-items: center; min-height: 28px; color: #f3dcaa; white-space: nowrap; }
+.salon .my-bet strong { font: 700 12px 'DM Sans', sans-serif; color: #fff0c6; }
+.salon .hero-status { display: block; min-height: 16px; }
+.salon .seat-cards { min-height: 27px; }
+.salon .seat .show-rank { min-height: 17px; }
+.salon .seat-bet { min-height: 27px; min-width: 48px; justify-content: center; }
+.salon .seat-bet:empty { visibility: hidden; }
+@media (max-width: 760px) {
+  .salon .control-row, .salon .control-row:empty { min-height: 112px; }
+  .salon .felt .seat-bet { min-height: 23px; }
+}
+
+.salon .invite-ai { min-height: 46px; padding: 10px 18px; border-color: #d6ba82; color: #f4dfb6; }
+.salon .invite-ai:disabled { opacity: .6; cursor: wait; }
+@media (max-width: 600px) {
+  .salon .invite-ai, .salon .control-row .start { flex: 1 1 140px; }
+}
+
+/* Keep the active table, chat and controls in the visible viewport. */
+.salon.game { min-height: 100svh; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.salon .topbar { flex: 0 0 52px; height: 52px; }
+.salon .table-wrap { min-height: 0; padding: 35px 0 45px; }
+.salon .felt { height: clamp(330px, 42svh, 480px); }
+.salon .table-chat { margin-bottom: 6px; padding: 7px 10px; }
+.salon .chat-messages { height: 40px; }
+.salon .chat-form { margin-top: 4px; }
+.salon .chat-form input, .salon .chat-form button { min-height: 38px; padding-block: 6px; }
+.salon .bottom-panel { padding: 6px 0 0; }
+.salon .status-line { min-height: 34px; align-items: center; }
+.salon .status-line p { margin: 0; }
+.salon .control-row, .salon .control-row:empty { min-height: 58px; padding-top: 4px; }
+.salon .hand-result { padding-block: 8px; }
+@media (max-width: 760px) {
+  .salon.game { padding-inline: 8px; }
+  .salon .topbar { flex-basis: 44px; height: 44px; }
+  .salon .table-wrap { padding: 6px 0; }
+  .salon .felt { height: auto; padding: 5px; gap: 3px; border-width: 5px; }
+  .salon .felt .seat { padding: 3px 2px; }
+  .salon .seat-heading .monogram { width: 19px; height: 19px; flex-basis: 19px; font-size: 10px; }
+  .salon .seat-stack, .salon .stack-display { min-height: 19px; }
+  .salon .seat-cards { margin-top: 2px; min-height: 20px; height: 20px; }
+  .salon .seat-cards .card { width: 16px; height: 20px; }
+  .salon .seat .show-rank { min-height: 0; line-height: 1.1; }
+  .salon .felt .seat-bet { min-height: 17px; margin-top: 0; }
+  .salon .table-center { gap: 2px; }
+  .salon .pot-label { height: 28px; min-height: 28px; }
+  .salon .pot-label strong { font-size: 15px; }
+  .salon .table-center .board .card { width: clamp(38px, 11vw, 55px); }
+  .salon .center-note { line-height: 1.2; }
+  .salon .player-hand { padding: 5px 10px; }
+  .salon .player-hand h2 { margin-bottom: 2px; }
+  .salon .pocket-cards .card { width: clamp(48px, 15vw, 65px); font-size: 25px; }
+  .salon .pocket-cards .card .suit { font-size: 29px; }
+  .salon .player-balance > .chip-bank { height: 24px; min-height: 24px; }
+  .salon .player-balance strong { font-size: 22px; }
+  .salon .my-bet { min-height: 21px; }
+  .salon .hero-status { min-height: 12px; }
+  .salon .table-chat { padding: 5px 8px; }
+  .salon .chat-messages { height: 30px; }
+  .salon .chat-form input, .salon .chat-form button { min-height: 36px; }
+  .salon .control-row, .salon .control-row:empty { min-height: 94px; gap: 6px; }
+  .salon .actions { gap: 5px; }
+  .salon .action-btn, .salon .start, .salon .invite-ai { min-height: 42px; }
+  .salon .raise-wrap input { min-height: 42px; }
+  .salon .hand-result { gap: 4px 8px; padding: 6px 10px max(6px, env(safe-area-inset-bottom)); }
+  .salon .result-summary h2 { font-size: 18px; margin: 1px 0; }
+  .salon .hand-result ul, .salon .result-summary p { font-size: 11px; line-height: 1.3; }
+  .salon .next-hand { min-height: 40px; padding: 7px 12px; }
+}
+@media (max-width: 760px) {
+  .salon .player-balance .my-bet strong { font-size: 12px; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .salon .topbar { flex-basis: 40px; height: 40px; }
+  .salon .table-wrap { padding: 4px 0; }
+  .salon .felt { padding: 4px; gap: 2px; }
+  .salon .table-center .board .card { width: 38px; }
+  .salon .seat-stack, .salon .stack-display { min-height: 16px; }
+  .salon .seat-cards { height: 18px; min-height: 18px; }
+  .salon .seat-cards .card { height: 18px; }
+  .salon .player-hand { padding-block: 4px; }
+  .salon .pocket-cards .card { width: 48px; }
+  .salon .player-balance > .chip-bank { height: 16px; min-height: 16px; transform: scale(.7); transform-origin: left center; }
+  .salon .my-bet { min-height: 18px; }
+  .salon .hero-status { min-height: 10px; }
+  .salon .chat-messages { height: 24px; }
+  .salon .status-line { min-height: 29px; }
+  .salon .hand-info { font-size: 9px; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .salon .felt .seat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; }
+  .salon .seat-heading { grid-column: 1 / -1; min-width: 0; }
+  .salon .seat-stack { grid-column: 1; overflow: visible; }
+  .salon .seat-cards { grid-column: 2; margin: 0; }
+  .salon .felt .seat-bet { grid-column: 3; min-width: 0; padding: 0; margin: 0; font-size: 8px; }
+  .salon .seat .show-rank:not(:empty) { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .salon .seat-heading { grid-row: 1; }
+  .salon .seat-stack, .salon .seat-cards, .salon .felt .seat-bet { grid-row: 2; }
+  .salon .seat .show-rank:empty { display: none; }
+  .salon .seat .show-rank:not(:empty) { grid-row: 3; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .salon .control-row, .salon .control-row:empty { min-height: 90px; }
+  .salon .status-line { min-height: 27px; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .salon .chat-messages { height: 18px; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .salon .hand-result { display: grid; grid-template-columns: minmax(0, 1fr) minmax(125px, .8fr); align-items: center; }
+  .salon .hand-result ul { max-height: 28px; overflow-y: auto; }
+  .salon .result-next { grid-column: 2; grid-row: 1 / 3; }
+  .salon .result-next [role=timer] { font-size: 10px; }
+  .salon .next-hand { font-size: 12px; }
+}
+
+/* The board and private hand occupy separate rows; chat has its own panel. */
+.salon .game-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); gap: 18px; align-items: stretch; padding: 12px 0; }
+.salon .game-main { min-width: 0; }
+.salon .table-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 0 4px; }
+.salon .felt { flex: 0 0 auto; width: 96%; height: clamp(280px, 40svh, 410px); }
+.salon .table-center { top: 50%; }
+.salon .center-note { top: 78%; }
+.salon .table-wrap > .player-hand { position: relative; bottom: auto; left: auto; transform: none; margin: 0; }
+.salon .table-wrap > .opening-deal, .salon .table-wrap > .award-layer { position: absolute; inset: 0; }
+.salon .table-chat { display: flex; flex-direction: column; max-width: none; min-height: 0; margin: 28px 0 0; padding: 0; }
+.salon .table-chat .chat-content:not([hidden]) { flex: 1; height: auto; }
+.salon .table-chat .chat-messages { height: 0; }
+.salon .table-chat .chat-form { margin: 0; }
+.salon .table-chat:not(.is-open) { align-self: start; }
+@media (max-width: 760px) {
+  .salon .game-content { display: flex; flex-direction: column; gap: 6px; padding: 3px 0; }
+  .salon .game-main { display: contents; }
+  .salon .table-wrap { order: 0; gap: 5px; padding: 4px 0; }
+  .salon .felt { width: 100%; height: auto; }
+  .salon .table-wrap > .player-hand { width: 100%; }
+  .salon .bottom-panel, .salon .hand-result { order: 1; }
+  .salon .table-chat { order: 2; margin: 0; align-self: stretch; }
+  .salon .table-chat .chat-header { padding: 7px 10px; }
+  .salon .table-chat .chat-header span { display: none; }
+  .salon .table-chat .chat-content:not([hidden]) { position: fixed; z-index: 30; bottom: max(8px, env(safe-area-inset-bottom)); left: 8px; right: 8px; height: min(55svh, 420px); border: 1px solid #b89b75; border-radius: 14px; background: #211e29; box-shadow: 0 0 0 100vmax #0008, 0 10px 30px #0009; }
+  .chat-mobile-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid #ffffff18; }
+  .salon .table-chat .chat-messages { flex: 1; height: 0; padding: 10px; }
+}
+@media (min-width: 761px) {
+  .salon .table-chat.is-open { contain: size; max-height: max(0px, calc(100svh - 130px)); }
+  .salon .table-chat .chat-content:not([hidden]) { overflow: hidden; }
+  .salon .felt { height: clamp(280px, min(calc(100svh - 390px), 56vw), 680px); }
+  .salon .game-main:has(.hand-result) .felt { height: clamp(280px, min(calc(100svh - 475px), 56vw), 600px); }
+  .salon .table-center { top: 58%; }
+  .salon .center-note { top: 90%; }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .salon .game-content { grid-template-columns: minmax(0, 1fr) 250px; gap: 10px; }
+  .salon .table-center .board { gap: 3px; }
+  .salon .table-center .board .card { width: clamp(29px, 4vw, 40px); font-size: 18px; }
+  .salon .table-center .board .card .suit { font-size: 20px; }
+}
+
+/* Turn timing and automatic next-hand controls. */
+.salon .game-status { min-width: 0; }
+.salon .game-status strong { color: #e6c78a; margin-right: 5px; }
+.salon .status-line { gap: 10px; flex-wrap: wrap; }
+.auto-start-setting { display: flex; align-items: center; gap: 6px; color: #cfc5b5; font-size: 10px; }
+.auto-start-setting button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 0; border: 0; background: transparent; color: #e8d9bd; font: inherit; cursor: pointer; white-space: nowrap; }
+.auto-start-setting button:disabled { cursor: default; opacity: .75; }
+.auto-start-track { width: 28px; height: 16px; border-radius: 20px; background: #5c575a; padding: 2px; display: flex; align-items: center; }
+.auto-start-track span { width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.auto-start-setting [aria-checked='true'] .auto-start-track { background: #b28b4f; }
+.auto-start-setting [aria-checked='true'] .auto-start-track span { transform: translateX(12px); }
+.auto-start-owner { color: #a9a099; }
+.salon .action-btn:disabled, .salon .raise-wrap input:disabled { opacity: .45; cursor: wait; }
+@media (max-width: 600px) {
+  .salon .status-line { gap: 2px 8px; }
+  .salon .game-status { flex: 1 1 60%; }
+  .salon .hand-info { font-size: 9px; }
+}
+
+/* Keep an opponent's remaining stack distinct from their current wager. */
+.salon .seat-stack .stack-display { display: inline-flex; flex-direction: column; gap: 1px; min-height: 38px; }
+.salon .seat-stack .opponent-balance { color: #f6e8c9; font: 700 11px 'DM Sans', sans-serif; white-space: nowrap; }
+.salon .seat-bet { gap: 2px; color: #ffe2a5; font: 700 10px 'DM Sans', sans-serif; white-space: nowrap; }
+@media (max-width: 760px) {
+  .salon .seat-stack .stack-display { min-height: 31px; }
+  .salon .seat-stack .opponent-balance { font-size: 9px; }
+  .salon .seat-bet { font-size: 9px; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .salon .felt .seat { grid-template-columns: minmax(0, 1fr) auto; }
+  .salon .seat-stack { grid-column: 1; grid-row: 2; }
+  .salon .seat-stack .stack-display { min-height: 30px; }
+  .salon .seat-stack .chip-bank { transform: scale(.65); transform-origin: center bottom; margin: -5px -6px; }
+  .salon .seat-cards { grid-column: 2; grid-row: 2; }
+  .salon .felt .seat-bet { grid-column: 1 / -1; grid-row: 3; justify-self: center; min-height: 16px; }
+  .salon .seat .show-rank:not(:empty) { grid-row: 4; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .salon .seat-stack .stack-display { min-height: 25px; gap: 0; }
+  .salon .seat-stack .chip-bank { height: 12px; min-height: 12px; margin: 0; transform: scale(.55); transform-origin: center; }
+  .salon .seat-stack .opponent-balance { line-height: 12px; }
+  .salon .felt .seat-bet { height: 14px; min-height: 14px; line-height: 12px; }
+  .salon .felt .seat-bet .chip-bank { height: 12px; min-height: 12px; }
+  .salon .status-line .hand-info { display: none; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .salon .hero-status:empty { display: none; }
+  .salon .table-chat .chat-header { padding-block: 4px; }
+}
+.salon .opponent-stack-meter { display: block; width: 65%; height: 3px; margin: 2px auto 0; border-radius: 4px; background: #ffffff24; overflow: hidden; }
+.salon .opponent-stack-meter > span { display: block; height: 100%; border-radius: inherit; background: #deb974; transition: width .2s ease; }
+@media (max-width: 760px) and (max-height: 700px) {
+  .salon .opponent-stack-meter { width: 75%; height: 2px; margin-top: 0; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .salon.game { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+}
+
+/* Keep the wager inside the seat, clear of the central pot. */
+.salon .felt .seat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+.salon .seat-heading { grid-column: 1 / -1; grid-row: 1; }
+.salon .seat-stack { grid-column: 1 / -1; grid-row: 2; }
+.salon .seat-cards { grid-column: 1; grid-row: 3; margin: 0; }
+.salon .felt .seat-bet { position: static; transform: none; grid-column: 2; grid-row: 3; justify-self: center; min-width: 0; margin: 0; padding: 2px 3px; flex-direction: column; gap: 0; border: 0; background: transparent; box-shadow: none; }
+.salon .seat .show-rank:not(:empty) { grid-column: 1 / -1; grid-row: 4; }
+.salon .seat .show-rank:empty { display: none; }
+.salon .no-chips { color: #e5d0ae; font-size: 11px; }
+@media (max-width: 760px) and (max-height: 700px) {
+  .salon .player-balance .balance-amount { line-height: 1; }
+  .salon .player-balance .balance-amount strong { font-size: 17px; }
+}
+
+/* Chip denominations share the same source as the stacks on the table. */
+.salon.game { position: relative; }
+.salon .chip-legend { min-width: 0; padding-top: 28px; color: #e7d6b3; }
+.salon .chip-legend-desktop { padding: 12px 8px; border: 1px solid #d7b57938; border-radius: 12px; background: #211e29d9; }
+.salon .chip-legend h2, .salon .chip-legend-popover > strong { margin: 0; color: #f2dfb8; font-size: 11px; }
+.salon .chip-legend-list { display: grid; gap: 3px; margin: 8px 0 0; padding: 0; list-style: none; }
+.salon .chip-legend-list li { display: flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 10px; font-variant-numeric: tabular-nums; }
+.salon .chip-legend-list .legend-chip { min-height: 17px; transform: none; margin: 0; }
+.salon .chip-legend-list .chip-stack { margin: 0; }
+.salon .chip-legend-compact { display: none; }
+@media (min-width: 1101px) {
+  .salon .game-content { grid-template-columns: 100px minmax(0, 1fr) minmax(250px, 300px); gap: 12px; }
+}
+@media (max-width: 1100px) {
+  .salon .chip-legend { position: absolute; z-index: 40; top: 13px; left: 130px; padding: 0; }
+  .salon .chip-legend-desktop { display: none; }
+  .salon .chip-legend-compact { display: block; position: relative; }
+  .salon .chip-legend-compact summary { cursor: pointer; list-style: none; padding: 5px 7px; border: 1px solid #d7b57955; border-radius: 6px; background: #211e29; color: #f2dfb8; font-size: 10px; white-space: nowrap; }
+  .salon .chip-legend-compact summary::-webkit-details-marker { display: none; }
+  .salon .chip-legend-popover { position: absolute; top: calc(100% + 5px); left: 0; min-width: 110px; padding: 10px; border: 1px solid #b89b75; border-radius: 10px; background: #211e29; box-shadow: 0 8px 20px #0009; }
+}
+@media (max-width: 760px) {
+  .salon .chip-legend { top: 8px; left: 103px; }
+}
+@media (max-width: 340px) {
+  .salon .brand.small > span:nth-child(2) { display: none; }
+  .salon .chip-legend { left: 44px; }
+}
+
+/* Reserve a stable action area beside the private hand. */
+.salon .hand-controls { display: flex; align-items: stretch; justify-content: center; gap: 10px; width: 100%; }
+.salon .table-wrap > .hand-controls > .player-hand { position: relative; inset: auto; transform: none; width: max-content; margin: 0; }
+.salon .hand-action-slot { display: flex; align-items: center; flex: 0 0 220px; }
+.salon .hand-action-slot .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.salon .hand-action-slot .raise-wrap { display: contents; }
+.salon .hand-action-slot .action-btn, .salon .hand-action-slot input { width: 100%; min-width: 0; min-height: 46px; padding: 8px; }
+@media (max-width: 760px) {
+  .salon .hand-controls { gap: 5px; }
+  .salon .table-wrap > .hand-controls > .player-hand { flex: 1 1 auto; width: auto; min-width: 0; justify-content: space-between; gap: 5px; padding-inline: 6px; }
+  .salon .hand-action-slot { flex: 0 0 34%; min-width: 0; }
+  .salon .hand-action-slot .actions { gap: 4px; }
+  .salon .hand-action-slot .action-btn, .salon .hand-action-slot input { min-height: 42px; padding: 5px 2px; font-size: 12px; }
+  .salon .player-balance { min-width: 0; padding-left: 6px; }
+  .salon .player-balance > .chip-bank { transform: scale(.7); transform-origin: left center; margin-right: -20px; }
+}
+@media (max-width: 450px) {
+  .salon .hand-controls.has-game-controls .pocket-cards .card { width: clamp(39px, 12vw, 50px); }
+  .salon .hand-controls.has-game-controls .pocket-cards { gap: 3px; padding: 2px; }
+}
+
+/* Temporary action feedback stays within the player's seat. */
+.salon .seat.has-action-cue { --action-color: #e5c27e; }
+.salon .seat.has-action-cue.cue-fold { --action-color: #f08e99; }
+.salon .seat.has-action-cue.cue-check { --action-color: #96cce4; }
+.salon .seat.has-action-cue.cue-call { --action-color: #9cdbb3; }
+.salon .seat.has-action-cue.cue-raise { --action-color: #ffd77e; }
+.salon .seat.has-action-cue::before { content: ''; position: absolute; inset: -2px; z-index: 4; border: 2px solid var(--action-color); border-radius: inherit; box-shadow: 0 0 16px color-mix(in srgb, var(--action-color), transparent 35%); pointer-events: none; }
+.salon .seat-action-cue { position: absolute; z-index: 5; top: 4px; left: 4px; right: 4px; min-height: 24px; display: grid; place-items: center; padding: 2px 4px; overflow: hidden; border: 1px solid var(--action-color); border-radius: 7px; background: #1f2029f5; color: var(--action-color); font-size: 12px; font-weight: 800; line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+@media (max-width: 760px) {
+  .salon .seat-action-cue { top: 2px; left: 2px; right: 2px; min-height: 20px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .salon .seat.has-action-cue::before { animation: action-outline .65s ease-out; }
+  .salon .seat-action-cue { animation: action-badge .35s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes action-outline { from { opacity: .15; } 40% { opacity: 1; } }
+  @keyframes action-badge { from { opacity: 0; transform: translateY(-3px) scale(.93); } to { opacity: 1; transform: none; } }
+}
+
+.lobby-logout { align-self: flex-end; background: transparent; border: 1px solid #c8a47570; border-radius: 6px; padding: 8px 12px; color: #e7d6b3; cursor: pointer; }

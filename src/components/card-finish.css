@@ -1,0 +1,120 @@
+/* The outer card owns layout and the deal animation; the inner sheet owns light and depth. */
+.salon .felt .card.printed {
+  overflow: visible;
+  isolation: isolate;
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
+.salon .felt .printed::before { content: none; }
+.card-stock {
+  --ink: #242a34;
+  --ink-light: #52606c;
+  --foil: #b29864;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  color: var(--ink);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at var(--light-x, 20%) var(--light-y, 12%), #fffffff2, transparent 60%),
+    repeating-linear-gradient(35deg, #fff4 0 .7px, transparent .7px 2.4px),
+    linear-gradient(135deg, #f9f4e7, #e8dfcc 66%, #faf3e2);
+  box-shadow: inset 1px 1px 1px white, inset -1px -1px 1px #a99a83,
+    0 1px #c7baa2, 0 2px #f4ecdc, 0 3px #a49985,
+    0 4px 3px #15231c52, var(--shadow-x, 2px) 8px 10px #101a1a55;
+  transform: perspective(470px) rotateX(var(--tilt-x, 2deg)) rotateY(var(--tilt-y, -3deg));
+  transition: transform 160ms ease-out, box-shadow 160ms ease-out;
+}
+.printed.red .card-stock { --ink: #9c2340; --ink-light: #cf5362; }
+.card-stock::before {
+  content: '';
+  position: absolute;
+  inset: 5%;
+  border: 1px solid #aa926451;
+  border-radius: inherit;
+  box-shadow: inset 1px 1px #fffc;
+}
+.card-stock::after {
+  content: '';
+  position: absolute;
+  width: 55%;
+  height: 51%;
+  border-radius: 50%;
+  background: repeating-radial-gradient(ellipse, transparent 0 2px, #99835c36 2.5px 3px);
+  border: 1px solid #b799604a;
+  transform: rotate(-24deg);
+}
+.card-stock .rank, .reverse-rank {
+  position: absolute;
+  z-index: 2;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: bold;
+  line-height: 1;
+  text-shadow: 0 1px #fff;
+}
+.card-stock .rank { top: 6%; left: 9%; }
+.reverse-rank { bottom: 7%; right: 8%; font-size: .50em; transform: rotate(180deg); }
+.salon .printed .card-stock .suit {
+  align-self: center;
+  z-index: 1;
+  font-family: Georgia, serif;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--ink-light), var(--ink) 60%);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 white);
+}
+.card-glint {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 34%, #fff1 42%, #fff8 46%, #fff2 49%, transparent 55%);
+  background-size: 240% 100%;
+  background-position: var(--light-x, 18%) center;
+}
+.table-center .board, .pocket-cards { pointer-events: auto; }
+.salon .seats { pointer-events: none; }
+.salon .seat { pointer-events: auto; }
+.seat-cards .reverse-rank, .seat-cards .card-stock::after { display: none; }
+.salon .seat-cards .printed .suit { align-self: end; margin-bottom: 2px; }
+.seat-cards .card-stock { box-shadow: 0 1px #c4b69d, 0 2px 3px #1318176b; }
+.pitch-back { overflow: hidden; }
+.pitch-back::before, .salon .seat-cards .card.back::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, #ffe8aa70 45%, #fff9 49%, transparent 60%);
+  background-size: 240% 100%;
+  background-position: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .board .is-new .card-glint { animation: reveal-glint .64s ease-out both; }
+  @keyframes reveal-glint { from { background-position: 100% center; } to { background-position: var(--light-x, 18%) center; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-stock { transition: none; transform: none; }
+}
+
+/* Court cards reserve a narrow index on either side of the mirrored engraving. */
+.court-stock::after { content: none; }
+.court-portrait {
+  width: 64%;
+  height: 87%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.court-stock .rank { left: 4%; top: 5%; font-size: .68em; }
+.court-stock .reverse-rank { right: 4%; bottom: 5%; font-size: .68em; }
+.court-pip {
+  position: absolute;
+  left: 4%;
+  top: 24%;
+  z-index: 2;
+  font: .48em/1 Georgia, serif;
+}
+.seat-cards .court-stock .rank { font-size: .84em; }
+.seat-cards .court-pip { top: 33%; font-size: .68em; }

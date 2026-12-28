@@ -1,0 +1,1 @@
+The twelve court portraits are cropped from the public-domain Vector Playing Cards by Byron Knoll, using the [Playing Cards iOS Assets PNG edition](https://github.com/hayeah/playing-cards-assets). The center engravings are stored locally as lossless WebP images.

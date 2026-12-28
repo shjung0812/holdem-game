@@ -1,0 +1,20 @@
+.table-chat { min-width: 0; width: 100%; border: 1px solid #967e694d; border-radius: 14px; background: #211e29; overflow: hidden; }
+.chat-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px; border-bottom: 1px solid #ffffff18; }
+.chat-header strong, .chat-mobile-header strong { display: block; color: #f4ead8; font-size: 14px; }
+.chat-header span { display: block; margin-top: 3px; color: #a8a1a1; font-size: 10px; }
+.chat-toggle, .chat-mobile-header button { border: 1px solid #a8998255; border-radius: 6px; padding: 7px 10px; background: #ffffff08; color: #e8d6bb; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.chat-content:not([hidden]) { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.chat-messages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 12px; color: #eae4d9; font-size: 12px; scrollbar-color: #8a7569 transparent; }
+.chat-message { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 13px; }
+.chat-avatar { flex: 0 0 27px; width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; background: #574d5a; color: #f7e7d0; font-weight: 700; }
+.chat-avatar.ai { color: #2d241b; background: #e2bf83; }
+.chat-message p { margin: 0; min-width: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.chat-message b { display: inline-block; margin-right: 6px; color: #d9b986; }
+.chat-message small { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 4px; background: #b99a5d30; font-size: 9px; }
+.chat-empty { color: #aaa29f; }
+.chat-form { display: flex; gap: 6px; padding: 10px; border-top: 1px solid #ffffff18; }
+.chat-form input { flex: 1; min-width: 0; padding: 9px; border: 1px solid #8b7564; border-radius: 7px; background: #171820; color: white; font-size: 16px; }
+.chat-form button { min-height: 40px; padding: 8px 12px; border: 0; border-radius: 7px; background: #e4c68b; color: #302518; font-weight: 700; cursor: pointer; }
+.chat-form button:disabled { opacity: .5; cursor: default; }
+.chat-mobile-header { display: none; }
+.create-human { min-height: 46px; }

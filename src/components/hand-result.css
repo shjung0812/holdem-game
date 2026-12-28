@@ -1,0 +1,65 @@
+.hand-result {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px clamp(14px, 3vw, 34px) max(16px, env(safe-area-inset-bottom));
+  border: 1px solid #d6af71;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(115deg, #39313a, #23202b 75%);
+  box-shadow: 0 -5px 24px #100d1766;
+}
+.result-summary small { color: #e4ceac; }
+.result-summary h2 { margin: 3px 0; color: #ffe2a5; font-size: clamp(20px, 3vw, 30px); }
+.result-summary p, .hand-result ul { font-size: 13px; margin: 0; }
+.hand-result ul { list-style: none; padding: 0; line-height: 1.6; overflow-wrap: anywhere; }
+.result-next { display: grid; justify-items: center; gap: 5px; color: #e9d9be; }
+.result-next [role=timer] { font-size: 12px; font-variant-numeric: tabular-nums; }
+.next-hand { padding: 12px 20px; min-height: 48px; border: 1px solid #ffdf96; border-radius: 10px; background: linear-gradient(125deg,#ffe6a9,#daae62); color: #281c0c; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.next-hand:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .hand-result { animation: result-enter .36s ease-out both; }
+  .next-hand { animation: next-glow 1.6s ease-in-out 3; }
+  @keyframes result-enter { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes next-glow { 50% { box-shadow: 0 0 16px #ffd78880; } }
+}
+@media (max-width: 700px) {
+  .hand-result { flex-wrap: wrap; gap: 8px 12px; }
+  .result-summary, .hand-result ul { flex: 1 1 120px; }
+  .result-next, .next-hand { width: 100%; }
+}
+
+.salon .felt .showdown-cue {
+  z-index: 4;
+  padding: 4px 14px;
+  background: #24232bf0;
+  border: 1px solid #dabb85;
+  border-radius: 20px;
+  color: #fff1c9;
+  font-weight: 700;
+}
+.salon .felt .pot-winner {
+  border-color: #ffe29a;
+  box-shadow: 0 0 0 2px #ddb45fc0, 0 0 23px #f1bf6673;
+}
+.show-rank { display: block; font-size: 11px; line-height: 1.5; color: #ffe5a6; }
+.award-layer { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.award-chip {
+  position: absolute;
+  width: 19px;
+  height: 13px;
+  opacity: 0;
+  border: 2px dashed #fff1c2;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #a7672d 35%, #e8b966 42%, #8d5326 75%);
+  box-shadow: 0 2px #85562e, 0 4px 5px #211b2190;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .showdown-cue { animation: showdown-announce .3s ease-out; }
+  .show-card { animation: reveal-pocket .26s ease-out; }
+  @keyframes showdown-announce { from { opacity: 0; } }
+  @keyframes reveal-pocket { from { opacity: .3; transform: perspective(300px) rotateY(-85deg); } }
+}
