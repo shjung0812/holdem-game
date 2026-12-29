@@ -1,0 +1,32 @@
+.salon .hand-action-slot .betting-actions .action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.1;
+}
+.salon .hand-action-slot .betting-actions .action-btn small {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.salon .hand-action-slot .betting-actions .action-btn:disabled {
+  opacity: .38;
+  cursor: not-allowed;
+  filter: grayscale(.65);
+  transform: none;
+}
+.salon .hand-action-slot .betting-actions .betting-help {
+  grid-column: 1 / -1;
+  color: #e7d6b3;
+  font-size: 11px;
+}
+.salon .hand-action-slot .betting-actions .betting-help summary { cursor: pointer; }
+.salon .hand-action-slot .betting-actions .betting-help p { margin: 5px 0; line-height: 1.45; }
+@media (max-width: 760px) {
+  .salon .hand-action-slot .betting-actions .action-btn small { font-size: 9px; }
+}

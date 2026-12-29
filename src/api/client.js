@@ -6,12 +6,21 @@ async function request(url, payload) {
   });
   const result = await response.json();
   if (response.status === 401 && !url.startsWith('/api/auth/')) window.dispatchEvent(new Event('river-session-expired'));
-  if (!response.ok) throw new Error(result.error || '요청을 처리하지 못했습니다.');
+  if (!response.ok) {
+    const error = new Error(result.error || '요청을 처리하지 못했습니다.');
+    error.status = response.status;
+    throw error;
+  }
   return result;
 }
 
 export const createRoom = (name, ai = false) => request('/api/create', { name, ai });
 export const joinRoom = (name, code) => request('/api/join', { name, code });
+export const joinInvitation = gameId => request('/api/games/join-invitation', { gameId });
+export const lastGame = () => request('/api/games/last');
+export const resumeGame = gameId => request('/api/games/resume', { gameId });
+export const leaveGame = session => request('/api/games/leave', session);
+export const closeGame = session => request('/api/games/close', session);
 export const getRoomState = ({ code, id }) =>
   request(`/api/state?code=${encodeURIComponent(code)}&id=${encodeURIComponent(id)}`);
 export const sendAction = (session, action, extra = {}) =>

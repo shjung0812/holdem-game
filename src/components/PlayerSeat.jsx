@@ -24,7 +24,7 @@ export default function PlayerSeat({ player, index, isTurn, turnChanged, phase, 
       <div className="seat-stack" role="group" aria-label={`${player.name}님의 남은 칩 ${player.chips.toLocaleString('ko-KR')}`}>
         <span className="stack-display">
           {player.chips > 0 && <ChipBank amount={player.chips} />}
-          <span className="opponent-balance">보유 {player.chips === 0 && '없음'}</span>
+          <span className="opponent-balance">보유 <span className="opponent-mobile-amount">{player.chips.toLocaleString('ko-KR')}</span>{player.chips === 0 && <span className="opponent-empty">없음</span>}</span>
         </span>
         <span className="opponent-stack-meter" title="테이블에서 가장 많은 보유 칩 대비" aria-hidden="true">
           <span style={{ width: `${maxStack > 0 ? player.chips / maxStack * 100 : 0}%` }} />

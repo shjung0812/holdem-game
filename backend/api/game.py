@@ -43,6 +43,14 @@ class AutoStart(BaseModel):
     enabled: bool = Field(strict=True)
 
 
+class Resume(BaseModel):
+    gameId: str = Field(min_length=32, max_length=32)
+
+
+class Invitation(BaseModel):
+    gameId: str = Field(pattern=r'^[0-9a-f]{32}$')
+
+
 @router.post('/create')
 async def create(body: Create, user=Depends(current_user)):
     return await game.create_room(user['nickname'], body.ai, user['id'])
@@ -53,9 +61,34 @@ async def join(body: Join, user=Depends(current_user)):
     return await game.join_room(body.code, user['nickname'], user['id'])
 
 
+@router.post('/games/join-invitation')
+async def join_invitation(body: Invitation, user=Depends(current_user)):
+    return await game.join_room(None, user['nickname'], user['id'], invitation_game_id=body.gameId)
+
+
+@router.get('/games/last')
+async def last_game(user=Depends(current_user)):
+    return {'enabled': game.history_enabled(), 'game': await game.last_game(user['id'])}
+
+
+@router.post('/games/resume')
+async def resume_game(body: Resume, user=Depends(current_user)):
+    return await game.resume_game(user['id'], body.gameId)
+
+
 @router.post('/ai/invite')
 async def invite_ai(body: InviteAI, user=Depends(current_user)):
     return await game.invite_ai(body.code, body.id, user['id'])
+
+
+@router.post('/games/leave')
+async def leave_game(body: InviteAI, user=Depends(current_user)):
+    return await game.leave_room(body.code, body.id, user['id'])
+
+
+@router.post('/games/close')
+async def close_game(body: InviteAI, user=Depends(current_user)):
+    return await game.close_room(body.code, body.id, user['id'])
 
 
 @router.post('/settings/auto-start')

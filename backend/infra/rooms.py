@@ -24,8 +24,8 @@ class Rooms:
         room = self.rooms.get(code)
         if room is None:
             raise GameError('방 코드를 찾을 수 없습니다.')
-        if len(room['players']) >= 6:
-            raise GameError('방이 가득 찼습니다. (최대 6명)')
+        if len(room['players']) >= 9:
+            raise GameError('방이 가득 찼습니다. (최대 9명)')
         if room['phase'] != 'lobby':
             raise GameError('진행 중인 게임에는 참가할 수 없습니다.')
         p = player(name)

@@ -33,8 +33,8 @@ export default function HandResult({ snapshot, me, onNext, onAutoStart }) {
         ))}
       </ul>
       <div className="result-next">
-        {!final && <AutoStartToggle enabled={snapshot.autoStart} isHost={me.isHost} onChange={onAutoStart} />}
-        {final ? <strong>테이블 종료 · {snapshot.players.find(player => player.chips > 0)?.name} 최종 승리</strong> : <>
+        {!final && !snapshot.closingReason && <AutoStartToggle enabled={snapshot.autoStart} isHost={me.isHost} onChange={onAutoStart} />}
+        {snapshot.closingReason ? <strong>마지막 핸드 정산을 마쳤습니다. 방을 종료합니다.</strong> : final ? <strong>테이블 종료 · {snapshot.players.find(player => player.chips > 0)?.name} 최종 승리</strong> : <>
           {me.isHost && <button className="next-hand" disabled={starting} onClick={startNow}>다음 핸드 바로 시작 <span aria-hidden="true">→</span></button>}
           {snapshot.autoStart && seconds !== null ? <span role="timer">{seconds}초 후 자동 시작</span> : <span>호스트의 시작을 기다리는 중</span>}
         </>}

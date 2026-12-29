@@ -114,7 +114,10 @@ def create_user(user_id, email, nickname, password_hash):
 
 def issue_token(token_hash, user_id, purpose, expires):
     with connect() as db, db.cursor() as cursor:
-        cursor.execute('SELECT id FROM river_auth_users WHERE id=%s FOR UPDATE', (user_id,))
+        human_only = " AND model_provider IS NULL" if os.environ.get('RIVER_HISTORY_ENABLED', '').strip().lower() in ('1', 'true') else ''
+        cursor.execute('SELECT id FROM river_auth_users WHERE id=%s' + human_only + ' FOR UPDATE', (user_id,))
+        if not cursor.fetchone():
+            raise ValueError('사람 계정을 확인할 수 없습니다.')
         cursor.execute('DELETE FROM river_auth_email_tokens WHERE user_id=%s AND purpose=%s', (user_id, purpose))
         cursor.execute('INSERT INTO river_auth_email_tokens (token_hash,user_id,purpose,expires) VALUES (%s,%s,%s,%s)', (token_hash,user_id,purpose,expires))
 
@@ -125,7 +128,10 @@ def consume_token(token_hash, purpose, password_hash=None, user_id=None):
         initial = cursor.fetchone()
         if not initial or (user_id is not None and initial['user_id'] != user_id):
             return False
-        cursor.execute('SELECT id FROM river_auth_users WHERE id=%s FOR UPDATE', (initial['user_id'],))
+        human_only = " AND model_provider IS NULL" if os.environ.get('RIVER_HISTORY_ENABLED', '').strip().lower() in ('1', 'true') else ''
+        cursor.execute('SELECT id FROM river_auth_users WHERE id=%s' + human_only + ' FOR UPDATE', (initial['user_id'],))
+        if not cursor.fetchone():
+            return False
         cursor.execute('SELECT user_id FROM river_auth_email_tokens WHERE token_hash=%s AND purpose=%s AND expires>%s FOR UPDATE', (token_hash,purpose,time.time()))
         row = cursor.fetchone()
         if not row:
@@ -142,14 +148,22 @@ def consume_token(token_hash, purpose, password_hash=None, user_id=None):
 def create_session(token_hash, user_id, expires):
     with connect() as db, db.cursor() as cursor:
         cursor.execute('DELETE FROM river_auth_sessions WHERE expires <= %s', (time.time(),))
-        cursor.execute('INSERT INTO river_auth_sessions (token_hash,user_id,expires) VALUES (%s,%s,%s)', (token_hash,user_id,expires))
+        if os.environ.get('RIVER_HISTORY_ENABLED', '').strip().lower() in ('1', 'true'):
+            cursor.execute('''INSERT INTO river_auth_sessions (token_hash,user_id,expires)
+                              SELECT %s,id,%s FROM river_auth_users WHERE id=%s AND model_provider IS NULL''',
+                           (token_hash, expires, user_id))
+            if cursor.rowcount != 1:
+                raise ValueError('사람 계정에만 로그인 세션을 발급할 수 있습니다.')
+        else:
+            cursor.execute('INSERT INTO river_auth_sessions (token_hash,user_id,expires) VALUES (%s,%s,%s)', (token_hash,user_id,expires))
 
 
 def session_user(token_hash):
     with connect() as db, db.cursor() as cursor:
+        human_only = " AND u.model_provider IS NULL" if os.environ.get('RIVER_HISTORY_ENABLED', '').strip().lower() in ('1', 'true') else ''
         cursor.execute('''SELECT u.id, u.nickname FROM river_auth_sessions s
                           JOIN river_auth_users u ON u.id=s.user_id
-                          WHERE s.token_hash=%s AND s.expires>%s''', (token_hash,time.time()))
+                          WHERE s.token_hash=%s AND s.expires>%s''' + human_only, (token_hash,time.time()))
         return cursor.fetchone()
 
 

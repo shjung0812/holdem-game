@@ -39,7 +39,7 @@ export default function Lobby({ error, onEnter, user, onLogout }) {
         </div>
         <p className="error" role="alert">{error}</p>
       </form>
-      <div className="entry-foot"><span>2–6 PLAYERS</span><span>PLAY WITH FRIENDS</span></div>
+      <div className="entry-foot"><span>2–9 PLAYERS</span><span>PLAY WITH FRIENDS</span></div>
     </section>
   );
 }

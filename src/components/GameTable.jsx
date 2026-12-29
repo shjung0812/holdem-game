@@ -10,30 +10,35 @@ import ChipLegend from './ChipLegend.jsx';
 import PlayerHand from './PlayerHand.jsx';
 import PlayerSeat from './PlayerSeat.jsx';
 import PlayingCard from './PlayingCard.jsx';
+import InviteDialog from './InviteDialog.jsx';
+import { copyText } from '../copyText.js';
+import './crowded-table.css';
 
 // Walk clockwise from the local seat, keeping heads-up players opposite.
 const opponentPlaces = [[], [3], [2, 4], [1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 4, 5]];
 
-export default function GameTable({ session, snapshot, notice, onAction, onMessage, onInviteAI, onAutoStart, onLeave, onDismissNotice }) {
+export default function GameTable({ session, snapshot, notice, reconnecting, onAction, onMessage, onInviteAI, onAutoStart, onLeave, onClose, onDismissNotice }) {
   const [copied, setCopied] = useState(false);
   const [previousTurn, setPreviousTurn] = useState(null);
   const [inviting, setInviting] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [actionCue, setActionCue] = useState(null);
   const [, updateClock] = useState(0);
   const me = snapshot.players.find(player => player.id === session.id);
   const myIndex = snapshot.players.indexOf(me);
   const opponents = [...snapshot.players.slice(myIndex + 1), ...snapshot.players.slice(0, myIndex)];
   const maxStack = Math.max(0, ...snapshot.players.map(player => player.chips));
-  const places = opponentPlaces[opponents.length];
-  const canStart = me.isHost && snapshot.phase === 'lobby' && snapshot.players.length >= 2;
+  const crowded = opponents.length > 5;
+  const places = crowded ? opponents.map((_, index) => `dense-${index}`) : opponentPlaces[opponents.length];
+  const canStart = me.isHost && !snapshot.closingReason && snapshot.phase === 'lobby' && snapshot.players.length >= 2;
   const canInviteAI = me.isHost && snapshot.phase === 'lobby'
-    && snapshot.players.length < 6 && !snapshot.players.some(player => player.isAI);
+    && snapshot.players.length < 9 && !snapshot.players.some(player => player.isAI);
   const currentPlayer = snapshot.players.find(player => player.id === snapshot.turnPlayerId);
   const turnChanged = snapshot.turnPlayerId !== previousTurn;
 
   const serverNow = snapshot.serverTime + (Date.now() - snapshot.receivedAt) / 1000;
   const waitingForTurn = Boolean(snapshot.turnPlayerId && snapshot.turnReadyAt && serverNow < snapshot.turnReadyAt);
-  const turnActive = Boolean(snapshot.turnPlayerId && (!snapshot.turnReadyAt || serverNow >= snapshot.turnReadyAt));
+  const turnActive = Boolean(!reconnecting && snapshot.turnPlayerId && (!snapshot.turnReadyAt || serverNow >= snapshot.turnReadyAt));
 
   useEffect(() => {
     if (!snapshot.turnPlayerId) return undefined;
@@ -58,10 +63,9 @@ export default function GameTable({ session, snapshot, notice, onAction, onMessa
   }, [copied]);
 
   async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(session.code);
+    if (await copyText(session.code)) {
       setCopied(true);
-    } catch {
+    } else {
       onDismissNotice(`방 코드: ${session.code}`);
     }
   }
@@ -86,15 +90,20 @@ export default function GameTable({ session, snapshot, notice, onAction, onMessa
           <span className="live-dot" /><span>PRIVATE TABLE</span><b>{session.code}</b>
           <button aria-label="방 코드 복사" onClick={copyCode}>▢</button>
         </div>
+        {snapshot.gameId && !snapshot.closingReason && <button className="leave" onClick={() => setInviteOpen(true)}>친구 초대</button>}
+        {me.isHost && !snapshot.closingReason && <button className="leave" onClick={onClose}>방 종료</button>}
         <button className="leave" onClick={onLeave}>나가기 <span>↗</span></button>
       </header>
+      {reconnecting && <div role="status">서버에 다시 연결하고 있습니다. 최신 게임 상태를 확인하는 중입니다.</div>}
+      {snapshot.closingReason && <div role="status">현재 핸드 정산 후 방이 종료됩니다.</div>}
+      {inviteOpen && <InviteDialog gameId={snapshot.gameId} onClose={() => setInviteOpen(false)} />}
 
       <div className="game-content">
       <ChipLegend />
-      <div className="game-main">
+      <div className={`game-main${snapshot.result ? ' has-result' : ''}`}>
       <div className="table-wrap">
         <div className="table-shadow" />
-        <section className="felt" aria-label="홀덤 테이블">
+        <section className={`felt${crowded ? ' crowded' : ''}`} aria-label="홀덤 테이블">
           <div className="table-center">
           <div className="pot-label">팟 <strong>{snapshot.pot.toLocaleString('ko-KR')}</strong><ChipBank amount={snapshot.pot} kind="pot-chips" /></div>
           <div className="board">
@@ -148,7 +157,7 @@ export default function GameTable({ session, snapshot, notice, onAction, onMessa
           <div className="hand-info">
             {snapshot.handNumber
               ? `HAND ${String(snapshot.handNumber).padStart(2, '0')} · ${snapshot.phase.toUpperCase()} · BLINDS ${snapshot.smallBlind}/${snapshot.bigBlind}`
-              : 'LOBBY · 2–6 PLAYERS'}
+              : 'LOBBY · 2–9 PLAYERS'}
           </div>
         </div>
         {(canInviteAI || canStart) && <div className="control-row">

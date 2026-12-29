@@ -4,7 +4,7 @@
 /* Phone layout: keep the table readable and all controls easy to tap. */
 @media (max-width: 600px) {
   html, body { width: 100%; overflow-x: hidden; }
-  .game { min-height: 100svh; padding: 0 12px max(16px, env(safe-area-inset-bottom)); }
+  .game { min-height: 100vh; min-height: 100svh; padding: 0 12px max(16px, env(safe-area-inset-bottom)); }
   .topbar { height: 54px; flex: 0 0 54px; }
   .room-meta { gap: 6px; }
   .room-meta b { font-size: 11px; }
@@ -40,7 +40,7 @@
   .raise-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
   .raise-wrap input { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; }
   .start { min-height: 44px; padding: 12px 14px; }
-  .entry { min-height: 100svh; padding-top: max(25px, env(safe-area-inset-top)); padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+  .entry { min-height: 100vh; min-height: 100svh; padding-top: max(25px, env(safe-area-inset-top)); padding-bottom: max(20px, env(safe-area-inset-bottom)); }
   .entry-copy h1 { font-size: clamp(45px, 13vw, 57px); }
   .entry-card input { min-height: 46px; font-size: 16px; }
   .primary, .secondary { min-height: 46px; touch-action: manipulation; }
@@ -124,7 +124,10 @@
 /* Every visible chip is a real denomination from the player's stack. */
 .chip-bank { display: inline-flex; align-items: flex-end; justify-content: center; min-height: 26px; vertical-align: middle; }
 .chip-stack { --face: #3b8b56; --edge: #14502f; position: relative; display: inline-block; flex: 0 0 25px; width: 25px; height: calc(8px + var(--count) * 2.25px); margin: 0 -3px; filter: drop-shadow(0 3px 2px #0008); }
-.chip-stack i { position: absolute; left: 1px; bottom: calc(var(--i) * 2.25px); display: block; width: 23px; height: 9px; border: 1px solid color-mix(in srgb, var(--face), white 38%); border-radius: 50%; background: repeating-conic-gradient(from 4deg, #fff8e8 0deg 8deg, transparent 8deg 24deg), linear-gradient(180deg, color-mix(in srgb, var(--face), white 27%), var(--face) 48%, var(--edge)); box-shadow: inset 0 1px 2px #fff8, inset 0 -2px 2px #0008, 0 1px 1px #0008; }
+.chip-stack i { position: absolute; left: 1px; bottom: calc(var(--i) * 2.25px); display: block; width: 23px; height: 9px; border: 1px solid var(--face); border: 1px solid color-mix(in srgb, var(--face), white 38%); border-radius: 50%; background: var(--face); background: repeating-conic-gradient(from 4deg, #fff8e8 0deg 8deg, transparent 8deg 24deg), linear-gradient(180deg, color-mix(in srgb, var(--face), white 27%), var(--face) 48%, var(--edge)); box-shadow: inset 0 1px 2px #fff8, inset 0 -2px 2px #0008, 0 1px 1px #0008; }
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .chip-stack i { border-color: var(--face); background: var(--face); }
+}
 .chip-stack::after { content: attr(data-denom); position: absolute; z-index: 2; top: 0; left: 50%; transform: translateX(-50%); color: #fffef0; font: 600 5px 'DM Mono', monospace; line-height: 8px; text-shadow: 0 1px 2px #000; pointer-events: none; }
 .chip-stack.white { --face: #d9d9c7; --edge: #81877c; }
 .chip-stack.white::after { color: #243129; text-shadow: 0 1px 1px #fff; }

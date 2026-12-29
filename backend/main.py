@@ -1,4 +1,6 @@
 from pathlib import Path
+from contextlib import asynccontextmanager
+import asyncio
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request, HTTPException
@@ -11,14 +13,28 @@ from backend.api.game import router as game_router
 from backend.api.auth import router as auth_router
 from backend.services.auth import AuthError
 from backend.infra.auth_repository import DatabaseConfigError
+from backend.infra.game_history_repository import HistoryError
 import pymysql
 
 from backend.api.health import router as health_router
+from backend.services import game as game_service
 
 # A configured process environment takes precedence over the local file.
 load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
 
-app = FastAPI(title="RIVER Hold'em API", version="0.1.0")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await game_service.restore_rooms()
+    task = asyncio.create_task(game_service.monitor_connections()) if game_service.history_enabled() else None
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+
+app = FastAPI(title="RIVER Hold'em API", version="0.1.0", lifespan=lifespan)
 app.include_router(health_router)
 app.include_router(game_router)
 app.include_router(auth_router)
@@ -40,6 +56,10 @@ async def database_error(request: Request, error: Exception):
 @app.exception_handler(AuthError)
 async def auth_error(request: Request, error: AuthError):
     return JSONResponse(status_code=error.status, content={"error": str(error)})
+
+@app.exception_handler(HistoryError)
+async def history_error(request: Request, error: HistoryError):
+    return JSONResponse(status_code=409, content={"error": str(error)})
 
 @app.exception_handler(HTTPException)
 async def http_error(request: Request, error: HTTPException):
