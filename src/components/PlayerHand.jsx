@@ -1,12 +1,13 @@
 import ChipBank from './ChipBank.jsx';
 import PlayingCard from './PlayingCard.jsx';
+import PositionBadges from './PositionBadges.jsx';
 import './player-hand.css';
 
 export default function PlayerHand({ player, handNumber, isTurn }) {
   return (
     <section data-deal-seat={player.id} className={`player-hand ${player.won ? 'pot-winner' : ''} ${isTurn ? 'on-turn' : ''}`} aria-label="내 패와 보유 칩">
       <div>
-        <h2>내 패 {player.isDealer && <small>딜러</small>}</h2>
+        <h2>내 패 {player.isDealer && <small>딜러</small>} <PositionBadges positions={player.positionNames} /></h2>
         {player.holeCards.length ? (
           <div className="pocket-cards" key={handNumber}>
             {player.holeCards.map(card => (

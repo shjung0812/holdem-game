@@ -1,5 +1,6 @@
 import ChipBank from './ChipBank.jsx';
 import PlayingCard from './PlayingCard.jsx';
+import PositionBadges from './PositionBadges.jsx';
 
 export default function PlayerSeat({ player, index, isTurn, turnChanged, phase, maxStack, actionCue }) {
   const status = player.waitingNextHand ? '다음 핸드 대기' : player.folded ? 'FOLDED' : player.allIn ? 'ALL IN' : '';
@@ -20,6 +21,7 @@ export default function PlayerSeat({ player, index, isTurn, turnChanged, phase, 
       <div className="seat-heading"><span className="monogram" aria-hidden="true">{Array.from(player.name)[0]}</span><div className="seat-name">
         {player.name}{player.isDealer && <em aria-label="딜러">D</em>}
       </div>
+      <PositionBadges positions={player.positionNames} />
       </div>
       <div className="seat-stack" role="group" aria-label={`${player.name}님의 남은 칩 ${player.chips.toLocaleString('ko-KR')}`}>
         <span className="stack-display">

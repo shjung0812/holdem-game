@@ -21,6 +21,3 @@
 .invite-copy { margin-top: 10px; padding: 10px 14px; border: 0; border-radius: 6px; background: #e4c68b; color: #302518; cursor: pointer; }
 .invite-feedback:empty { display: none; }
 .invite-warning { color: #f5cb87; }
-.invitation-card { margin: 0 0 16px; padding: 14px; border: 1px solid #a88d65; border-radius: 8px; background: #25232d; color: #fcf1da; }
-.invitation-card p { margin: 0 0 10px; line-height: 1.5; }
-.invitation-card button { margin: 0 8px 6px 0; padding: 9px 12px; border: 1px solid #c7a674; border-radius: 6px; cursor: pointer; }

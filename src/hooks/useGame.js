@@ -8,15 +8,17 @@ export function useGame(user) {
   const [notice, setNotice] = useState('');
   const [reconnecting, setReconnecting] = useState(false);
   const [resumeCandidate, setResumeCandidate] = useState(null);
+  const [resumeCheckedFor, setResumeCheckedFor] = useState(null);
   const requestSequence = useRef(0);
   const resumeQuerySequence = useRef(0);
 
   useEffect(() => {
-    if (!user) { setResumeCandidate(null); return undefined; }
+    if (!user) { setResumeCandidate(null); setResumeCheckedFor(null); return undefined; }
     let active = true;
     const sequence = ++resumeQuerySequence.current;
     if (new URLSearchParams(window.location.search).has('invite')) {
       setResumeCandidate(null);
+      setResumeCheckedFor(user.id);
       return () => { active = false; };
     }
     const restoreLocalSession = () => {
@@ -28,6 +30,7 @@ export function useGame(user) {
     };
     lastGame().then(result => {
       if (!active || sequence !== resumeQuerySequence.current) return;
+      setResumeCheckedFor(user.id);
       if (result.enabled) {
         sessionStorage.removeItem('river-room');
         setResumeCandidate(result.game);
@@ -36,6 +39,7 @@ export function useGame(user) {
       restoreLocalSession();
     }).catch(requestError => {
       if (active && sequence === resumeQuerySequence.current) {
+        setResumeCheckedFor(user.id);
         restoreLocalSession();
         if (requestError.status !== 404) setError(requestError.message);
       }
@@ -242,5 +246,5 @@ export function useGame(user) {
 
   const dismissNotice = useCallback(message => setNotice(typeof message === 'string' ? message : ''), []);
 
-  return { session, snapshot, error, notice, reconnecting, resumeCandidate, resume, dismissResume: () => setResumeCandidate(null), joinInvitation, enterRoom, act, message, inviteAI, setAutoStart, leaveRoom, leave, close, dismissNotice };
+  return { session, snapshot, error, clearError: () => setError(''), notice, reconnecting, resumeCandidate, checkingResume: Boolean(user && !session && resumeCheckedFor !== user.id), resume, dismissResume: () => setResumeCandidate(null), joinInvitation, enterRoom, act, message, inviteAI, setAutoStart, leaveRoom, leave, close, dismissNotice };
 }

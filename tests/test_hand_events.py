@@ -4,6 +4,39 @@ from backend.domain import game
 
 
 class HandEventTests(unittest.TestCase):
+    def test_views_expose_positions_of_hand_participants_only(self):
+        room = game.create_room('first', '1234')
+        room['players'].extend(game.player(f'p{i}') for i in range(1, 6))
+        lobby = game.view(room, room['players'][0]['id'])
+        self.assertTrue(all(not player['positionNames'] for player in lobby['players']))
+        game.start_hand(room)
+        by_id = {p['id']: p['position_names'] for p in room['handStartingPlayers']}
+        for requester in room['players']:
+            view = game.view(room, requester['id'])
+            for player, public in zip(room['players'], view['players']):
+                self.assertEqual(public['positionNames'], by_id[player['id']])
+                if player is not requester:
+                    self.assertNotEqual(public['id'], player['id'])
+        self.assertEqual(sum('HJ' in positions for positions in by_id.values()), 1)
+        first = room['players'][room['turnIndex']]
+        game.act(room, first['id'], 'fold')
+        self.assertEqual(game.view(room, first['id'])['players'][room['players'].index(first)]['positionNames'], by_id[first['id']])
+        waiting = game.player('waiting')
+        waiting.update(folded=True, waitingNextHand=True)
+        room['players'].append(waiting)
+        self.assertEqual(game.view(room, waiting['id'])['players'][-1]['positionNames'], [])
+
+    def test_positions_follow_dealer_on_next_hand(self):
+        room = game.create_room('first', '1234')
+        room['players'].append(game.player('second'))
+        game.start_hand(room)
+        first = game.view(room, room['players'][0]['id'])['players']
+        self.assertEqual([p['positionNames'] for p in first], [['BTN', 'SB'], ['BB']])
+        game.act(room, room['players'][room['turnIndex']]['id'], 'fold')
+        game.start_hand(room)
+        second = game.view(room, room['players'][0]['id'])['players']
+        self.assertEqual([p['positionNames'] for p in second], [['BB'], ['BTN', 'SB']])
+
     def test_fold_records_blinds_action_and_award_in_order(self):
         room = game.create_room('first', '1234')
         room['players'].append(game.player('second'))

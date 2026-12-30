@@ -1,0 +1,27 @@
+.invitation-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: #fcf1da;
+  background: radial-gradient(ellipse at 50% 25%, #512c39, #211a26 60%, #14171e);
+}
+.invitation-page-card {
+  width: min(100%, 440px);
+  padding: clamp(24px, 6vw, 36px);
+  border: 1px solid #a88d65;
+  border-radius: 14px;
+  background: #25232d;
+  box-shadow: 0 18px 55px #0007;
+}
+.invitation-page-card .brand-mark { background: #d9b678; color: #302518; }
+.invitation-page-eyebrow { margin: 32px 0 10px; color: #c5b596; font-size: 11px; letter-spacing: .12em; }
+.invitation-page-card h1 { margin: 0 0 12px; font-size: clamp(24px, 6vw, 30px); }
+.invitation-page-card > p { line-height: 1.5; }
+.invitation-page-card .invitation-page-error { color: #ffaaa1; }
+.invitation-page-actions { display: grid; gap: 10px; margin-top: 28px; }
+.invitation-page-actions button { min-height: 48px; text-align: center; }
+.invitation-page-actions .primary { background: #e4c68b; color: #302518; }
+.invitation-page-actions .secondary { border-color: #aa9473; color: #fcf1da; }
+.invitation-page-actions button:disabled { opacity: .6; cursor: wait; }

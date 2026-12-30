@@ -289,6 +289,7 @@ def view(room, player_id):
     def public_id(value):
         return value if value == player_id else hashlib.sha256(value.encode()).hexdigest()[:24]
 
+    positions = {entry['id']: entry['position_names'] for entry in room.get('handStartingPlayers', [])}
     players = []
     for i, p in enumerate(room['players']):
         player_result = next((r for r in room['result']['players'] if r['id'] == p['id']), None) if room['result'] else None
@@ -302,6 +303,7 @@ def view(room, player_id):
         players.append(dict(id=public_id(p['id']), name=p['name'], chips=p['chips'], streetBet=p['streetBet'], folded=p['folded'],
             allIn=p['allIn'], isDealer=i == room['dealerIndex'], isHost=p['id'] == room['hostId'], isAI=p['ai'], rankLabel=rank,
             won=bool(player_result and player_result['won']), waitingNextHand=p.get('waitingNextHand', False),
+            positionNames=positions.get(p['id'], []),
             holeCards=p['holeCards'] if visible else []))
     result = dict(room['result'], players=[dict(entry, id=public_id(entry['id'])) for entry in room['result']['players']]) if room['result'] else None
     last_action = room.get('lastAction')
