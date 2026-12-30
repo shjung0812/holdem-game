@@ -1,0 +1,50 @@
+/* A fixed dealer position on the outer rail, separate from player positions. */
+.dealer-station {
+  position: absolute;
+  top: 20%;
+  left: 4%;
+  width: 112px;
+  height: 78px;
+  z-index: 1;
+  pointer-events: none;
+}
+.dealer-deck, .dealer-burn-pile {
+  position: absolute;
+  top: 48%;
+  width: 25px;
+  aspect-ratio: 5 / 7;
+  transform: translate(-50%, -50%);
+}
+.dealer-deck { left: 28%; }
+.dealer-burn-pile { left: 28%; }
+.dealer-station .station-card {
+  inset: 0;
+  width: 100%;
+  opacity: 1;
+  transform: rotate(-12deg);
+  box-shadow: 1px 2px #cfb99c, 2px 3px #52373e, 3px 5px #dfc7aa, 0 4px 10px #100b1480;
+}
+.dealer-station .burn-pile-card {
+  transform: translate(calc(var(--burn-index) * 3px), calc(var(--burn-index) * -1px)) rotate(calc(-22deg + var(--burn-index) * 8deg));
+  box-shadow: 0 2px 5px #100b1490;
+}
+/* Crowded tables reserve the clear section of the left rail for the dealer. */
+.felt.crowded .dealer-station { top: 35%; left: 2%; }
+@media (max-width: 760px) {
+  .dealer-station { top: 1%; left: 3%; width: 94px; height: 70px; }
+  .dealer-deck, .dealer-burn-pile { width: 22px; }
+  .felt.crowded .dealer-station { top: 36%; left: 1%; }
+}
+/* Burned cards sit just left of the community cards; the deck stays at the dealer. */
+.board-area { position: relative; }
+.board-area .dealer-burn-pile { position: absolute; top: 50%; left: auto; right: calc(100% + 16px); width: 25px; aspect-ratio: 5 / 7; transform: translateY(-50%); pointer-events: none; }
+.board-area .burn-pile-card { position: absolute; inset: 0; width: 100%; opacity: 1; transform: translate(calc(var(--burn-index) * 3px), calc(var(--burn-index) * -1px)) rotate(calc(-22deg + var(--burn-index) * 8deg)); box-shadow: 0 2px 5px #100b1490; }
+.board-area .pot-pile { position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); pointer-events: none; }
+.board-area .pot-pile .chip-bank { margin: 0; }
+.board-area .chip-stack-count { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); color: #fff; font: 700 9px/1 sans-serif; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+.salon .pot-pile .pot-label { position: absolute; left: 0; top: auto; right: auto; bottom: calc(100% + 12px); transform: none; display: flex; align-items: center; gap: 6px; white-space: nowrap; z-index: 2; }
+@media (max-width: 760px) {
+  .board-area .dealer-burn-pile { width: 19px; right: calc(100% + 12px); }
+  .board-area .pot-pile { left: calc(100% + 4px); }
+  .board-area .pot-pile .chip-bank { transform: scale(.65); transform-origin: left center; }
+}

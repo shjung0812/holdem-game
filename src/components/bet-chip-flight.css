@@ -10,8 +10,12 @@
   box-shadow: 0 2px #85562e, 0 4px 5px #211b2190;
   animation: bet-chip-to-pot 650ms ease-in both;
 }
-.bet-flight-chip:nth-child(2) { background: radial-gradient(ellipse, #215e42 35%, #84b77c 42%, #1b5239 75%); }
-.bet-flight-chip:nth-child(3) { background: radial-gradient(ellipse, #79444b 35%, #e2a394 42%, #713841 75%); }
+.bet-flight-chip.flight-gold { background: #dcbf5d; }
+.bet-flight-chip.flight-black { background: #343a3b; }
+.bet-flight-chip.flight-green { background: #56a76b; }
+.bet-flight-chip.flight-blue { background: #418fd0; }
+.bet-flight-chip.flight-red { background: #d64f45; }
+.bet-flight-chip.flight-white { background: #d9d9c7; }
 @keyframes bet-chip-to-pot {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(.75); }
   15% { opacity: 1; }

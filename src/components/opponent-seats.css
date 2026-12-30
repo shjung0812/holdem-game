@@ -1,0 +1,137 @@
+/* Opponent identity sits beyond the rail; cards and chips sit on the felt. */
+.salon .table-wrap { padding-top: 42px; }
+.salon .felt { margin-bottom: 48px; }
+.salon .felt .seat,
+.salon .felt.crowded .seat {
+  display: flex;
+  position: absolute;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: clamp(82px, 11vw, 112px);
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  color: #fff0d4;
+}
+.salon .felt .seat.is-turn,
+.salon .felt .seat.pot-winner { border: 0; box-shadow: none; }
+.salon .felt .seat.turn-arrive { animation: none; }
+.salon .felt .seat.is-turn .seat-cards,
+.salon .felt .seat.pot-winner .seat-cards { filter: drop-shadow(0 0 6px #ffe19d); }
+.salon .felt .seat::before { content: none; }
+.salon .felt .seat-cards {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 3px;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+}
+.salon .felt .seat-cards .card {
+  width: clamp(24px, 3vw, 34px);
+  height: auto;
+  aspect-ratio: 5 / 7;
+}
+.salon .felt .seat-stack,
+.salon .felt .seat-stack .chip-bank {
+  display: flex;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+}
+.salon .felt .seat-stack { min-width: 19px; flex-direction: column; }
+.salon .felt .seat-stack .chip-bank { transform: scale(1); transform-origin: center; margin: 0 -3px; }
+.salon .felt .seat-bet {
+  position: absolute;
+  top: 100%; left: 50%;
+  transform: translateX(-50%);
+  display: block;
+  min-width: 0; min-height: 0; height: auto;
+  margin: 2px 0 0; padding: 0;
+  border: 0; background: none; box-shadow: none;
+  color: #ffe2a5;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.salon .seat-identity {
+  position: absolute;
+  z-index: 4;
+  width: clamp(76px, 13vw, 140px);
+  transform: translateX(-50%);
+  text-align: center;
+  color: #ede2cd;
+  text-shadow: 0 1px 4px #100b18;
+  pointer-events: none;
+}
+.salon .seat-identity .seat-heading { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; min-width: 0; }
+.salon .seat-identity .seat-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; }
+.salon .seat-identity.is-turn .seat-name,
+.salon .seat-identity.is-winner .seat-name { color: #ffe08c; text-decoration: underline; text-underline-offset: 3px; }
+.salon .seat-state { display: block; color: #f0ce90; font-size: 10px; white-space: nowrap; }
+.salon .felt .pos-2, .salon .felt .pos-3, .salon .felt .pos-4 { top: 6%; transform: translateX(-50%); }
+.salon .felt .pos-2 { left: 26%; right: auto; }
+.salon .felt .pos-3 { left: 50%; right: auto; }
+.salon .felt .pos-4 { left: 74%; right: auto; }
+.salon .felt .pos-1, .salon .felt .pos-5 { top: 50%; transform: translate(-50%, -50%); right: auto; }
+.salon .felt .pos-1 { left: 12%; }
+.salon .felt .pos-5 { left: 88%; }
+.salon .seat-identity.info-2, .salon .seat-identity.info-3, .salon .seat-identity.info-4 { top: -46px; }
+.salon .seat-identity.info-2 { left: 26%; }
+.salon .seat-identity.info-3 { left: 50%; }
+.salon .seat-identity.info-4 { left: 74%; }
+.salon .seat-identity.info-1, .salon .seat-identity.info-5 { bottom: -46px; }
+.salon .seat-identity.info-1 { left: 12%; }
+.salon .seat-identity.info-5 { left: 88%; }
+.salon .felt.crowded .seat { width: 11%; transform: translateX(-50%); }
+.salon .felt.crowded .pos-dense-0, .salon .felt.crowded .pos-dense-1,
+.salon .felt.crowded .pos-dense-2, .salon .felt.crowded .pos-dense-3 { top: 7%; }
+.salon .felt.crowded .pos-dense-4, .salon .felt.crowded .pos-dense-5,
+.salon .felt.crowded .pos-dense-6, .salon .felt.crowded .pos-dense-7 { top: 83%; }
+.salon .felt.crowded .pos-dense-0, .salon .felt.crowded .pos-dense-3 { top: 13%; }
+.salon .felt.crowded .pos-dense-4, .salon .felt.crowded .pos-dense-7 { top: 76%; }
+.salon .felt.crowded .pos-dense-0, .salon .felt.crowded .pos-dense-7 { left: 16%; }
+.salon .felt.crowded .pos-dense-3, .salon .felt.crowded .pos-dense-4 { left: 84%; }
+.salon .seat-identity[class*='info-dense-'] { width: 23%; }
+.salon .seat-identity.info-dense-0, .salon .seat-identity.info-dense-1,
+.salon .seat-identity.info-dense-2, .salon .seat-identity.info-dense-3 { top: -46px; }
+.salon .seat-identity.info-dense-4, .salon .seat-identity.info-dense-5,
+.salon .seat-identity.info-dense-6, .salon .seat-identity.info-dense-7 { bottom: -46px; }
+.salon .seat-identity.info-dense-0, .salon .seat-identity.info-dense-7 { left: 12.5%; }
+.salon .seat-identity.info-dense-1, .salon .seat-identity.info-dense-6 { left: 37.5%; }
+.salon .seat-identity.info-dense-2, .salon .seat-identity.info-dense-5 { left: 62.5%; }
+.salon .seat-identity.info-dense-3, .salon .seat-identity.info-dense-4 { left: 87.5%; }
+@media (max-width: 760px) {
+  .salon .table-wrap { padding-top: 40px; }
+  .salon .felt { margin-bottom: 48px; }
+  .salon .felt .seat, .salon .felt.crowded .seat { width: 74px; gap: 4px; }
+  .salon .felt .seat-cards .card { width: 23px; height: auto; }
+  .salon .felt .seat-stack .chip-bank { display: flex; transform: scale(.75); margin: 0 -6px; }
+  .salon .seat-identity { width: 29%; }
+  .salon .seat-identity .seat-name { font-size: 11px; }
+  .salon .seat-stack .opponent-mobile-amount { font-size: 9px; line-height: 1; color: #fff1d2; }
+  .salon .felt .pos-3 { top: 7%; left: 50%; }
+  .salon .felt .pos-4 { top: 29%; left: 15%; right: auto; transform: translate(-50%, -50%); }
+  .salon .felt .pos-2 { top: 29%; left: 85%; right: auto; transform: translate(-50%, -50%); }
+  .salon .felt .pos-5 { top: 73%; left: 15%; right: auto; transform: translate(-50%, -50%); }
+  .salon .felt .pos-1 { top: 73%; left: 85%; right: auto; transform: translate(-50%, -50%); }
+  .salon .seat-identity.info-4, .salon .seat-identity.info-5 { left: 15%; }
+  .salon .seat-identity.info-2, .salon .seat-identity.info-1 { left: 85%; }
+  .salon .felt.crowded .seat { width: 23%; }
+  .salon .felt.crowded .pos-dense-0, .salon .felt.crowded .pos-dense-1,
+  .salon .felt.crowded .pos-dense-2, .salon .felt.crowded .pos-dense-3 { top: 8%; }
+  .salon .felt.crowded .pos-dense-4, .salon .felt.crowded .pos-dense-5,
+  .salon .felt.crowded .pos-dense-6, .salon .felt.crowded .pos-dense-7 { top: 82%; }
+  .salon .felt.crowded .pos-dense-0, .salon .felt.crowded .pos-dense-3 { top: 14%; }
+  .salon .felt.crowded .pos-dense-4, .salon .felt.crowded .pos-dense-7 { top: 76%; }
+  .salon .felt.crowded .pos-dense-0, .salon .felt.crowded .pos-dense-7 { left: 16%; }
+  .salon .felt.crowded .pos-dense-1, .salon .felt.crowded .pos-dense-6 { left: 37.5%; }
+  .salon .felt.crowded .pos-dense-2, .salon .felt.crowded .pos-dense-5 { left: 62.5%; }
+  .salon .felt.crowded .pos-dense-3, .salon .felt.crowded .pos-dense-4 { left: 84%; }
+}

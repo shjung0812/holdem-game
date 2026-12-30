@@ -4,6 +4,20 @@ from backend.domain import game
 
 
 class HandEventTests(unittest.TestCase):
+    def test_public_pot_payments_preserve_each_contribution_and_recover_missing_history(self):
+        room = game.create_room('first', '1234')
+        room['players'].append(game.player('second'))
+        game.start_hand(room)
+        first = room['players'][0]
+        self.assertEqual(game.view(room, first['id'])['potPayments'], [10, 20])
+        game.act(room, first['id'], 'raise', 80)
+        game.act(room, room['players'][1]['id'], 'call')
+        state = game.view(room, first['id'])
+        self.assertEqual(state['potPayments'], [10, 20, 70, 60])
+        self.assertEqual(sum(state['potPayments']), state['pot'])
+        room['handEvents'] = []
+        self.assertEqual(game.view(room, first['id'])['potPayments'], [state['pot']])
+
     def test_public_last_action_has_actual_paid_chips_and_stable_event_id(self):
         room = game.create_room('first', '1234')
         room['players'].append(game.player('second'))

@@ -1,6 +1,6 @@
 .salon .felt.crowded { height: 640px; }
 .salon .felt.crowded .table-center { top: 48%; }
-.salon .felt.crowded .center-note { top: 67%; }
+.salon .felt.crowded .center-note { top: 71%; }
 .salon .felt.crowded .seat {
   position: absolute;
   width: min(21%, 148px);
@@ -32,5 +32,5 @@
   .salon .felt.crowded .pos-dense-6 { top: 82%; left: 75%; }
   .salon .felt.crowded .pos-dense-7 { top: 82%; left: 25%; }
   .salon .felt.crowded .table-center { top: 50%; }
-  .salon .felt.crowded .center-note { top: 60%; bottom: auto; }
+  .salon .felt.crowded .center-note { top: 64%; bottom: auto; }
 }

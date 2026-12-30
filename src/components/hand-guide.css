@@ -11,6 +11,7 @@
 .hand-guide-intro { color:#c6bdae; line-height:1.5; font-size:13px; }
 .hand-guide-context { display:grid; gap:7px; background:#252a24; border:1px solid #73846755; border-radius:9px; padding:12px; color:#dce8cd; line-height:1.45; font-size:12px; }
 .hand-guide-context small { color:#bec8b8; font-size:11px; }
+.hand-guide-retry { justify-self:start; border:1px solid #9ead85; border-radius:6px; background:transparent; color:#e7f3db; padding:6px 10px; cursor:pointer; }
 .hand-guide-label { display:flex; justify-content:space-between; margin:18px 2px 7px; color:#b0a694; font-size:11px; }
 .hand-guide-list { display:grid; gap:6px; }
 .hand-guide-rank { background:#252626; border:1px solid #ffffff14; border-radius:8px; }

@@ -4,6 +4,11 @@ import TableChat from './TableChat.jsx';
 import PotAward from './PotAward.jsx';
 import BetChipFlight from './BetChipFlight.jsx';
 import OpeningDeal from './OpeningDeal.jsx';
+import BoardDeal from './BoardDeal.jsx';
+import DealerStation, { BurnPile } from './DealerStation.jsx';
+import SponsorMark from './SponsorMark.jsx';
+import { tableSponsor } from '../config/tableSponsor.js';
+import dealerHandUrl from '../assets/dealer-hand-poses.png';
 import HandResult from './HandResult.jsx';
 import ActionPanel from './ActionPanel.jsx';
 import ChipBank from './ChipBank.jsx';
@@ -35,7 +40,6 @@ export default function GameTable({ session, snapshot, notice, reconnecting, onA
   const me = snapshot.players.find(player => player.id === session.id);
   const myIndex = snapshot.players.indexOf(me);
   const opponents = [...snapshot.players.slice(myIndex + 1), ...snapshot.players.slice(0, myIndex)];
-  const maxStack = Math.max(0, ...snapshot.players.map(player => player.chips));
   const crowded = opponents.length > 5;
   const places = crowded ? opponents.map((_, index) => `dense-${index}`) : opponentPlaces[opponents.length];
   const canStart = me.isHost && !snapshot.closingReason && snapshot.phase === 'lobby' && snapshot.players.length >= 2;
@@ -49,10 +53,11 @@ export default function GameTable({ session, snapshot, notice, reconnecting, onA
   const turnActive = Boolean(!reconnecting && snapshot.turnPlayerId && (!snapshot.turnReadyAt || serverNow >= snapshot.turnReadyAt));
 
   useEffect(() => {
-    if (!snapshot.turnPlayerId) return undefined;
-    const timer = window.setInterval(() => updateClock(value => value + 1), 250);
+    if (!snapshot.turnPlayerId && snapshot.phase !== 'revealing') return undefined;
+    const timer = window.setInterval(() => updateClock(value => value + 1), 100);
     return () => window.clearInterval(timer);
-  }, [snapshot.turnPlayerId]);
+  }, [snapshot.turnPlayerId, snapshot.phase]);
+  useEffect(() => { const hand = new Image(); hand.src = dealerHandUrl; }, []);
   useEffect(() => setPreviousTurn(snapshot.turnPlayerId), [snapshot.turnPlayerId]);
   useEffect(() => {
     const action = snapshot.lastAction;
@@ -114,19 +119,26 @@ export default function GameTable({ session, snapshot, notice, reconnecting, onA
       <div className="table-wrap">
         <div className="table-shadow" />
         <section className={`felt${crowded ? ' crowded' : ''}`} aria-label="홀덤 테이블">
+          <DealerStation boardLength={snapshot.board.length} burnedCardCount={snapshot.burnedCardCount} serverNow={serverNow} boardDealStartedAt={snapshot.boardDealStartedAt} />
           <div className="table-center">
-          <div className="pot-label">팟 <strong>{snapshot.pot.toLocaleString('ko-KR')}</strong><ChipBank amount={snapshot.pot} kind="pot-chips" /></div>
+          <SponsorMark sponsor={tableSponsor} />
+          <div className="board-area">
+          <BurnPile boardLength={snapshot.board.length} burnedCardCount={snapshot.burnedCardCount} serverNow={serverNow} boardDealStartedAt={snapshot.boardDealStartedAt} />
           <div className="board">
             {Array.from({ length: 5 }, (_, index) => (
               <PlayingCard card={snapshot.board[index]} className="is-new" key={snapshot.board[index] ? `${snapshot.handNumber}-${snapshot.board[index].rank}${snapshot.board[index].suit}` : `empty-${index}`} />
             ))}
+          </div>
+          <div className="pot-pile" data-pot-pile>
+            <div className="pot-label">팟 <strong>{snapshot.pot.toLocaleString('ko-KR')}</strong></div>
+            <ChipBank amount={snapshot.pot} payments={snapshot.potPayments} kind="pot-chips" />
+          </div>
           </div>
           </div>
           <div className="seats">
             {opponents.map((player, index) => (
               <PlayerSeat
                 index={places[index]}
-                maxStack={maxStack}
                 isTurn={player.id === snapshot.turnPlayerId}
                 key={player.id}
                 phase={snapshot.phase}
@@ -145,8 +157,14 @@ export default function GameTable({ session, snapshot, notice, reconnecting, onA
         </section>
         {snapshot.result && <PotAward key={snapshot.handNumber} results={snapshot.result.players} />}
         <BetChipFlight action={snapshot.lastAction} handNumber={snapshot.handNumber} />
-        {snapshot.phase === 'preflop' && (
-          <OpeningDeal key={snapshot.handNumber} players={snapshot.players} />
+        {(snapshot.phase === 'preflop' || (snapshot.phase === 'revealing' && serverNow < snapshot.dealEndsAt)) && (
+          <OpeningDeal key={snapshot.handNumber} players={snapshot.players} dealStartedAt={snapshot.dealStartedAt}
+            dealEndsAt={snapshot.dealEndsAt} serverTime={snapshot.serverTime} receivedAt={snapshot.receivedAt} />
+        )}
+        {snapshot.board.length > 0 && snapshot.boardDealStartedAt != null && (
+          <BoardDeal key={`${snapshot.handNumber}-${snapshot.boardDealStartedAt}`} count={snapshot.board.length}
+            startedAt={snapshot.boardDealStartedAt} endsAt={snapshot.boardDealEndsAt}
+            serverTime={snapshot.serverTime} receivedAt={snapshot.receivedAt} />
         )}
         <div className={`hand-controls ${snapshot.phase !== 'lobby' && !snapshot.result ? 'has-game-controls' : ''}`}>
           <PlayerHand player={me} handNumber={snapshot.handNumber} isTurn={snapshot.turnPlayerId === me.id} />

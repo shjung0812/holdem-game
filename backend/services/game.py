@@ -18,7 +18,7 @@ from backend.infra import game_history_repository as history
 logger = logging.getLogger(__name__)
 
 TURN_TRANSITION_SECONDS = 1.5
-DEAL_SECONDS = 2.2
+DEAL_SECONDS = 3.6
 AI_THINK_SECONDS = (4.0, 7.0)
 NEXT_HAND_SECONDS = 6
 PROACTIVE_CHAT_INTERVAL = 45
@@ -32,6 +32,16 @@ def history_enabled():
 
 def history_time():
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def prepare_deal(room):
+    """Keep the first action behind a two-round deal for the starting seats."""
+    players = len(room['handStartingPlayers'])
+    duration = DEAL_SECONDS * (1 + .36 * max(0, players - 2))
+    started = time.time()
+    room['dealStartedAt'] = started
+    room['dealEndsAt'] = started + duration
+    return duration
 
 
 def persist_hand(room):
@@ -234,7 +244,12 @@ def schedule(room, *, turn_delay=0):
         room['turnVersion'] = None
     elif room['turnVersion'] != room['version']:
         room['turnVersion'] = room['version']
-        room['turnReadyAt'] = time.time() + turn_delay
+        ready_at = time.time() + turn_delay
+        if room['phase'] == 'preflop':
+            ready_at = max(ready_at, room.get('dealEndsAt') or 0)
+        elif room['phase'] in ('flop', 'turn', 'river'):
+            ready_at = max(ready_at, room.get('boardDealEndsAt') or 0)
+        room['turnReadyAt'] = ready_at
         room['turnEndsAt'] = None
 
     if room['phase'] == 'revealing':
@@ -266,7 +281,8 @@ def schedule(room, *, turn_delay=0):
 
 
 async def continue_reveal(room, reveal):
-    await asyncio.sleep(reveal['delay'])
+    await asyncio.sleep(max(reveal['delay'], (room.get('dealEndsAt') or 0) - time.time(),
+                            (room.get('boardDealEndsAt') or 0) - time.time()))
     async with rooms.lock:
         if room['reveal'] is not reveal:
             return
@@ -286,10 +302,11 @@ async def next_hand(room, hand, timer_id):
             persist_snapshot(room)
             return
         game.start_hand(room)
+        deal_duration = prepare_deal(room)
         if history_enabled() and room.get('gameId'):
             room['historyHandId'] = secrets.token_hex(16)
             persist_hand(room)
-        schedule(room, turn_delay=DEAL_SECONDS)
+        schedule(room, turn_delay=deal_duration)
         schedule_chat(room, proactive=True, event='새 핸드 시작')
 
 
@@ -605,6 +622,7 @@ async def take_action(code, player_id, action, amount, hand_number, turn_version
             if p['id'] != room['hostId'] or room['phase'] not in ('lobby', 'showdown'):
                 raise game.GameError('지금은 게임을 시작할 수 없습니다.')
             game.start_hand(room)
+            deal_duration = prepare_deal(room)
             if history_enabled() and room.get('gameId'):
                 room['historyHandId'] = secrets.token_hex(16)
                 persist_hand(room)
@@ -620,7 +638,7 @@ async def take_action(code, player_id, action, amount, hand_number, turn_version
             if action != 'fold':
                 event = '새 공용 카드 공개' if room['phase'] != previous_phase else '플레이어의 베팅 행동'
                 schedule_chat(room, proactive=True, event=event)
-        schedule(room, turn_delay=DEAL_SECONDS if action == 'start' else TURN_TRANSITION_SECONDS)
+        schedule(room, turn_delay=deal_duration if action == 'start' else TURN_TRANSITION_SECONDS)
         return {'ok': True}
 
 

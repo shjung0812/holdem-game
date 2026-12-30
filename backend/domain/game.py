@@ -58,6 +58,18 @@ def record_board(room):
                       {'street': street, 'cards': public_cards(room['board'])})
 
 
+def deal_board(room):
+    """Burn one hidden card before dealing each street's community cards."""
+    room.setdefault('burnCards', []).append(room['deck'].pop())
+    count = 3 if not room['board'] else 1
+    # Leave a short delivery window so clients can see the burn before the reveal.
+    room['boardDealStartedAt'] = time.time() + .35
+    room['boardDealEndsAt'] = room['boardDealStartedAt'] + (2.2 if count == 3 else 1.55)
+    for _ in range(count):
+        room['board'].append(room['deck'].pop())
+    record_board(room)
+
+
 def post_blind(room, p, amount, action):
     before = room['pot']
     paid = pay(room, p, amount)
@@ -86,15 +98,21 @@ def start_hand(room):
     if room['handNumber'] or not can_play(room['players'][room['dealerIndex']]):
         room['dealerIndex'] = next_index(room, room['dealerIndex'], can_play)
     room.update(result=None, reveal=None, nextHandAt=None, handNumber=room['handNumber']+1,
-        deck=new_deck(), board=[], pot=0, currentBet=0, minimumRaise=room['bigBlind'], actedPlayerIds=[], history=[], lastAction=None,
+        deck=new_deck(), board=[], burnCards=[], boardDealStartedAt=None, boardDealEndsAt=None, pot=0, currentBet=0, minimumRaise=room['bigBlind'], actedPlayerIds=[], history=[], lastAction=None,
         handEvents=[], handStartedAt=time.time())
     for p in room['players']:
         p.pop('waitingNextHand', None)
         p.update(holeCards=[], folded=not can_play(p), allIn=False, streetBet=0, handContribution=0)
-        if not p['folded']:
-            p['holeCards'] = [room['deck'].pop(), room['deck'].pop()]
     eligible = [p for p in room['players'] if not p['folded']]
     dealer = room['dealerIndex']
+    # Deal clockwise from the seat after the button, one card at a time.
+    # Heads-up the button is the SB, so the BB receives the first card.
+    order = [room['players'][(dealer + offset) % len(room['players'])]
+             for offset in range(1, len(room['players']) + 1)
+             if not room['players'][(dealer + offset) % len(room['players'])]['folded']]
+    for _ in range(2):
+        for participant in order:
+            participant['holeCards'].append(room['deck'].pop())
     sb = dealer if len(eligible) == 2 else next_index(room, dealer, lambda p: not p['folded'])
     bb = next_index(room, sb, lambda p: not p['folded'])
     room['handStartingPlayers'] = [
@@ -154,9 +172,7 @@ def advance(room):
     for p in room['players']:
         p['streetBet'] = 0
     room.update(currentBet=0, minimumRaise=room['bigBlind'], actedPlayerIds=[])
-    for _ in range(3 if room['phase'] == 'flop' else 1):
-        room['board'].append(room['deck'].pop())
-    record_board(room)
+    deal_board(room)
     room['turnIndex'] = next_index(room, room['dealerIndex'], lambda p: not p['folded'] and not p['allIn'])
     room['message'] = {'flop': '플롭이 열렸습니다.', 'turn': '턴 카드가 열렸습니다.', 'river': '리버 카드가 열렸습니다.'}[room['phase']]
 
@@ -237,9 +253,7 @@ def reveal_step(room):
         reveal['delay'] = .15 if reveal['pending'] else (.5 if len(room['board']) == 5 else .7)
         room['message'] = '플레이어 패 공개'
     elif len(room['board']) < 5:
-        for _ in range(3 if not room['board'] else 1):
-            room['board'].append(room['deck'].pop())
-        record_board(room)
+        deal_board(room)
         room['message'] = {3:'플롭 공개', 4:'턴 공개', 5:'리버 공개'}[len(room['board'])]
         reveal['delay'] = .5 if len(room['board']) == 5 else .7
     else:
@@ -309,8 +323,12 @@ def view(room, player_id):
     result = dict(room['result'], players=[dict(entry, id=public_id(entry['id'])) for entry in room['result']['players']]) if room['result'] else None
     last_action = room.get('lastAction')
     last_action = dict(last_action, playerId=public_id(last_action['playerId'])) if last_action else None
-    return dict(code=room['code'], gameId=room['gameId'], phase=room['phase'], handNumber=room['handNumber'], board=room['board'], pot=room['pot'],
+    payments = [event['payload'].get('chips_added', 0) for event in room.get('handEvents', []) if event['event_type'] == 'action' and event['payload'].get('chips_added', 0) > 0]
+    # Older restored games may have no complete event history.
+    if sum(payments) != room['pot']:
+        payments = [room['pot']] if room['pot'] else []
+    return dict(code=room['code'], gameId=room['gameId'], phase=room['phase'], handNumber=room['handNumber'], board=room['board'], pot=room['pot'], potPayments=payments,
         currentBet=room['currentBet'], minimumRaise=room['minimumRaise'], turnPlayerId=public_id(room['players'][room['turnIndex']]['id']) if room['turnIndex'] is not None else None,
         players=players, result=result, showHandProbabilities=room.get('showHandProbabilities', False), nextHandSeconds=max(0, int(room['nextHandAt']-time.time()+.999)) if room['nextHandAt'] else None,
         message=room['message'], smallBlind=room['smallBlind'], bigBlind=room['bigBlind'], chat=room['messages'][-40:], aiThinking=room['aiThinking'],
-        autoStart=room['autoStart'], closingReason=room.get('closingReason'), turnVersion=room['turnVersion'], turnReadyAt=room['turnReadyAt'], turnEndsAt=room['turnEndsAt'], serverTime=time.time(), lastAction=last_action)
+        autoStart=room['autoStart'], closingReason=room.get('closingReason'), turnVersion=room['turnVersion'], turnReadyAt=room['turnReadyAt'], turnEndsAt=room['turnEndsAt'], dealStartedAt=room.get('dealStartedAt'), dealEndsAt=room.get('dealEndsAt'), boardDealStartedAt=room.get('boardDealStartedAt'), boardDealEndsAt=room.get('boardDealEndsAt'), burnedCardCount=len(room.get('burnCards', [])), serverTime=time.time(), lastAction=last_action)

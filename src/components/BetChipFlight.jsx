@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import './bet-chip-flight.css';
+import { chipStacks } from '../chipDenominations.js';
 
 export default function BetChipFlight({ action, handNumber }) {
   const overlay = useRef(null);
@@ -23,7 +24,7 @@ export default function BetChipFlight({ action, handNumber }) {
     const layer = overlay.current;
     const table = layer.parentElement;
     const seat = [...table.querySelectorAll('[data-deal-seat]')].find(item => item.dataset.dealSeat === action.playerId);
-    const pot = table.querySelector('.pot-label');
+    const pot = table.querySelector('[data-pot-pile] .chip-bank');
     if (!seat || !pot) return;
     const bounds = layer.getBoundingClientRect();
     const source = (seat.querySelector('.player-balance, .seat-stack') || seat).getBoundingClientRect();
@@ -33,9 +34,10 @@ export default function BetChipFlight({ action, handNumber }) {
     const dx = target.left + target.width / 2 - bounds.left - startX;
     const dy = target.top + target.height / 2 - bounds.top - startY;
     const chips = [];
-    for (let index = 0; index < 3; index++) {
+    const colors = chipStacks([action.chipsAdded]).flatMap(stack => Array(Math.min(stack.count, 3)).fill(stack.color)).slice(0, 6);
+    for (let index = 0; index < colors.length; index++) {
       const chip = document.createElement('i');
-      chip.className = 'bet-flight-chip';
+      chip.className = `bet-flight-chip flight-${colors[index]}`;
       chip.style.left = `${startX}px`;
       chip.style.top = `${startY}px`;
       chip.style.setProperty('--flight-x', `${dx}px`);

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>족보 확률 계산 속도 측정</title>
+  <style>
+    body { max-width: 620px; margin: 40px auto; padding: 0 20px; background: #101b17; color: #edf3e9; font: 16px/1.6 system-ui, sans-serif; }
+    h1 { font-size: 24px; } p { color: #cad7c7; } button { border: 0; border-radius: 8px; padding: 12px 18px; background: #d5f078; color: #182315; font: inherit; font-weight: bold; }
+    button:disabled { opacity: .5; } #results { white-space: pre-wrap; color: #e5eccf; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <h1>족보 확률 계산 속도 측정</h1>
+  <p>이 기기의 브라우저에서 계산합니다. 측정 중 이 화면을 열어 두세요. 예시 카드만 사용하며 결과를 서버에 보내지 않습니다.</p>
+  <button type="button" id="run">측정 시작</button>
+  <p id="results" role="status">아직 측정하지 않았어요.</p>
+  <script type="module">
+    const button = document.querySelector('#run');
+    const results = document.querySelector('#results');
+    const holeCards = [{rank:'A',suit:'♠'},{rank:'K',suit:'♠'}];
+    const flop = [{rank:'Q',suit:'♠'},{rank:'J',suit:'♠'},{rank:'2',suit:'♦'}];
+    function measure(board) {
+      return new Promise((resolve, reject) => {
+        const started = performance.now();
+        let worker;
+        try { worker = new Worker(new URL('../src/handProbabilityWorker.js', import.meta.url), {type:'module'}); }
+        catch (error) { reject(error); return; }
+        worker.onmessage = event => {
+          worker.terminate();
+          if (event.data.error) reject(new Error(event.data.error));
+          else resolve({seconds:(performance.now()-started)/1000,total:event.data.result.total});
+        };
+        worker.onerror = () => { worker.terminate(); reject(new Error('이 브라우저에서 계산 작업을 시작하지 못했습니다.')); };
+        worker.postMessage({holeCards,board});
+      });
+    }
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      results.textContent = '공용 카드 공개 전 계산 중…';
+      try {
+        const preflop = await measure([]);
+        results.textContent = `공개 전: ${preflop.seconds.toFixed(2)}초 (${preflop.total.toLocaleString('ko-KR')}개 조합)\n플롭 이후 계산 중…`;
+        const afterFlop = await measure(flop);
+        results.textContent = `공개 전: ${preflop.seconds.toFixed(2)}초 (${preflop.total.toLocaleString('ko-KR')}개 조합)\n플롭 이후: ${afterFlop.seconds.toFixed(2)}초 (${afterFlop.total.toLocaleString('ko-KR')}개 조합)\n\n측정 시간에는 작업 시작 시간도 포함됩니다. 다시 눌러 여러 번 확인할 수 있어요.`;
+      } catch (error) { results.textContent = `측정 실패: ${error.message}`; }
+      finally { button.disabled = false; }
+    });
+    if (new URLSearchParams(location.search).get('auto') === '1') button.click();
+  </script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 """Exercise mid-game joining over HTTP with an isolated in-memory server."""
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -78,6 +79,35 @@ class MidgameJoinHTTPTests(unittest.TestCase):
         status, result = self.request('/api/state?' + urlencode(session), user)
         self.assertEqual(status, 200, result)
         return result
+
+    def test_configured_sponsor_asset_is_served_by_the_production_app(self):
+        dist = ROOT / 'dist'
+        config_path = ROOT / 'src/config/tableSponsor.js'
+        if not (dist / 'index.html').exists():
+            self.skipTest('프런트엔드 빌드가 없습니다. npm run build를 먼저 실행하세요.')
+        config = config_path.read_text(encoding='utf-8')
+        if re.search(r'tableSponsor\s*=\s*null\s*;', config):
+            self.skipTest('스폰서 표시가 비활성화되어 있습니다.')
+        logo = re.search(r"import\s+\w+\s+from\s+['\"]([^'\"]+\.(?:png|jpe?g|webp|svg))['\"]", config, re.I)
+        if not logo:
+            self.skipTest('설정에 가져온 스폰서 이미지가 없습니다.')
+        original = (config_path.parent / logo.group(1)).resolve()
+        self.assertTrue(original.is_file())
+        html = (dist / 'index.html').read_text(encoding='utf-8')
+        bundle = re.search(r'src="(/assets/index-[^" ]+\.js)"', html)
+        self.assertIsNotNone(bundle)
+        script = (dist / bundle.group(1).lstrip('/')).read_text(encoding='utf-8')
+        assets = list((dist / 'assets').glob(f'{original.stem}-*{original.suffix}'))
+        if not assets and original.stat().st_size < 4096:
+            self.assertIn('data:image/', script)
+            return
+        self.assertEqual(len(assets), 1)
+        url = '/assets/' + assets[0].name
+        self.assertIn(url, script)
+        with urlopen(self.base + url, timeout=3) as response:
+            self.assertEqual(response.status, 200)
+            self.assertTrue(response.headers['Content-Type'].startswith('image/'))
+            self.assertEqual(response.read(), original.read_bytes())
 
     def test_probability_setting_is_shared_with_invited_player(self):
         status, host = self.request('/api/create', 'guide-host', {'name': 'host', 'ai': False, 'showHandProbabilities': True})

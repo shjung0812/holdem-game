@@ -23,6 +23,53 @@ let lastCalls = 0;
 let stateCalls = 0;
 let acted = false;
 let creationPayload = null;
+let probabilityAttempts = 0;
+let probabilityNetworkCalls = 0;
+let failedWorkerOnce = false;
+let staleDelivery = null;
+let dealStarted = Date.now()/1000;
+if (scenario === 'sponsor_missing' || scenario === 'sponsor_square') {
+  const observer = new MutationObserver(() => {
+    const logo = document.querySelector('.sponsor-mark img');
+    if (logo) {
+      observer.disconnect();
+      logo.src = scenario === 'sponsor_missing' ? '/missing-sponsor-logo.png'
+        : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="blue"/></svg>');
+    }
+  });
+  observer.observe(document.documentElement, {childList:true, subtree:true});
+}
+if (scenario === 'guide_off') {
+  const NativeWorker = window.Worker;
+  window.Worker = class extends NativeWorker {
+    constructor(...args) { super(...args); probabilityAttempts++; }
+  };
+}
+if (scenario === 'guide_retry') {
+  const NativeWorker = window.Worker;
+  window.Worker = class extends NativeWorker {
+    constructor(...args) { super(...args); this.stopped = false; probabilityAttempts++; }
+    postMessage(value) {
+      if (!failedWorkerOnce) setTimeout(() => {
+        if (!this.stopped && !failedWorkerOnce) { failedWorkerOnce = true; this.onerror?.(new Event('error')); }
+      }, 0);
+      else super.postMessage(value);
+    }
+    terminate() { this.stopped = true; super.terminate(); }
+  };
+}
+if (scenario === 'guide_stale') {
+  const NativeWorker = window.Worker;
+  window.Worker = class extends NativeWorker {
+    postMessage(value) {
+      if (value.board.length === 3) {
+        // Simulate a result already queued when the old worker is terminated.
+        staleDelivery = () => this.onmessage?.({data:{result:{counts:[1,0,0,0,0,0,0,0,0],
+          categories:[{key:'high_card',name:'하이 카드',count:1}],total:1,estimated:false,current:0}}});
+      } else super.postMessage(value);
+    }
+  };
+}
 let checkingLast = false;
 let lobbyDuringCheck = false;
 if (scenario === 'timeout_return') sessionStorage.setItem('river-room', JSON.stringify({owner:'user',session:{id:'player-id',code:'1234',name:'player'}}));
@@ -36,6 +83,10 @@ window.fetch = async (url, options) => {
   }
   else if (path === '/api/auth/login') result = {user: fakeUser};
   else if (path === '/api/action') { acted = true; result = {ok:true}; }
+  else if (path === '/api/hand-probabilities') {
+    probabilityNetworkCalls++;
+    status = 500; result = {error:'화면은 확률 API를 호출하면 안 됩니다.'};
+  }
   else if (path === '/api/create') { creationPayload = JSON.parse(options.body); result = {id:'player-id',code:'1234'}; }
   else if (path === '/api/games/resume') {
     resumes++;
@@ -52,7 +103,7 @@ window.fetch = async (url, options) => {
     players:[{id:'player-id',name:'player',chips:1000,streetBet:0,folded:false,allIn:false,
       isDealer:true,isHost:true,isAI:false,rankLabel:'',won:false,holeCards:[]}],
     result:null,nextHandSeconds:null,message:'',smallBlind:10,bigBlind:20,chat:[],
-    aiThinking:false,autoStart:false,turnVersion:null,turnReadyAt:null,serverTime:Date.now()/1000
+    aiThinking:false,autoStart:false,turnVersion:null,turnReadyAt:null,burnedCardCount:0,serverTime:Date.now()/1000
   };
   else if (path === '/api/games/last') {
     lastCalls++;
@@ -69,8 +120,57 @@ window.fetch = async (url, options) => {
     status = 404; result = {error:'방을 찾을 수 없습니다.'};
   }
   if (path === '/api/state' && scenario.startsWith('create_')) result.showHandProbabilities = creationPayload?.showHandProbabilities;
-  if (path === '/api/state' && ['guide_on', 'guide_off'].includes(scenario)) {
-    result.showHandProbabilities = scenario === 'guide_on';
+  if (path === '/api/state' && scenario.startsWith('sponsor_')) {
+    const count = ['sponsor_missing', 'sponsor_square'].includes(scenario) ? 0 : Number(scenario.slice('sponsor_'.length));
+    result.phase = ({0:'preflop',3:'flop',4:'turn',5:'river'})[count];
+    result.handNumber = 1;
+    result.board = [{rank:'Q',suit:'♠'}, {rank:'J',suit:'♠'}, {rank:'2',suit:'♦'}, {rank:'10',suit:'♠'}, {rank:'4',suit:'♣'}].slice(0, count);
+    result.players[0].holeCards = [{rank:'A',suit:'♠'}, {rank:'K',suit:'♠'}];
+    result.players.push({id:'opponent-id',name:'opponent',chips:980,streetBet:20,folded:false,allIn:false,
+      isDealer:false,isHost:false,isAI:false,rankLabel:'',won:false,holeCards:[],positionNames:['BB']});
+  }
+  if (path === '/api/state' && scenario.startsWith('deal_')) {
+    result.phase = 'preflop'; result.handNumber = 1;
+    result.dealStartedAt = dealStarted - (scenario === 'deal_elapsed' ? 20 : scenario === 'deal_resumed' ? .4 : 0);
+    result.dealEndsAt = result.dealStartedAt + (scenario === 'deal_multi' ? 4.896 : 3.6);
+    result.turnReadyAt = result.dealEndsAt;
+    result.players[0].holeCards = [{rank:'A',suit:'♠'}, {rank:'K',suit:'♠'}];
+    result.players.push({id:'opponent-id',name:'opponent',chips:980,streetBet:20,folded:false,allIn:false,
+      isDealer:false,isHost:false,isAI:false,rankLabel:'',won:false,holeCards:[],positionNames:['BB']});
+    if (scenario === 'deal_multi') result.players.push({id:'third-id',name:'third',chips:990,streetBet:10,folded:false,allIn:false,
+      isDealer:false,isHost:false,isAI:false,rankLabel:'',won:false,holeCards:[],positionNames:['BB']});
+  }
+  if (path === '/api/state' && (scenario.startsWith('board_') || scenario === 'station_live')) {
+    result.phase = ['board_flop', 'board_reduced', 'board_elapsed', 'station_live'].includes(scenario) ? 'flop' : 'turn';
+    result.handNumber = 1;
+    result.board = [{rank:'Q',suit:'♠'}, {rank:'J',suit:'♠'}, {rank:'2',suit:'♦'}];
+    if (result.phase === 'turn') result.board.push({rank:'10',suit:'♠'});
+    result.burnedCardCount = result.phase === 'flop' ? 1 : 2;
+    result.boardDealStartedAt = dealStarted - (scenario === 'board_elapsed' ? 10 : 0);
+    result.boardDealEndsAt = result.boardDealStartedAt + (result.phase === 'flop' ? 2.2 : 1.55);
+    result.turnPlayerId = 'player-id';
+    result.turnReadyAt = result.boardDealEndsAt;
+    result.players[0].holeCards = [{rank:'A',suit:'♠'}, {rank:'K',suit:'♠'}];
+  }
+  if (path === '/api/state' && scenario.startsWith('station_') && scenario !== 'station_live') {
+    result.pot = 51; result.potPayments = [10,10,25,6];
+    result.phase = scenario === 'station_empty' ? 'preflop' : 'showdown';
+    result.handNumber = 1;
+    result.players[0].holeCards = [{rank:'A',suit:'♠'}, {rank:'K',suit:'♠'}];
+    if (scenario === 'station_complete' || scenario.startsWith('station_layout_')) {
+      result.board = [{rank:'Q',suit:'♠'}, {rank:'J',suit:'♠'}, {rank:'2',suit:'♦'}, {rank:'10',suit:'♠'}, {rank:'4',suit:'♣'}];
+      result.boardDealStartedAt = dealStarted - 10;
+      result.boardDealEndsAt = result.boardDealStartedAt + 1.55;
+      result.burnedCardCount = 3;
+      if (scenario.startsWith('station_layout_')) {
+        const count = Number(scenario.slice('station_layout_'.length));
+        for (let i = 1; i < count; i++) result.players.push({id:'p'+i,name:'player '+i,chips:1000,streetBet:0,folded:false,allIn:false,
+          isDealer:false,isHost:false,isAI:false,rankLabel:'',won:false,holeCards:[],positionNames:i === 1 ? ['BTN','SB'] : []});
+      }
+    }
+  }
+  if (path === '/api/state' && ['guide_on', 'guide_off', 'guide_retry', 'guide_stale'].includes(scenario)) {
+    result.showHandProbabilities = scenario !== 'guide_off';
     result.phase = acted ? 'turn' : 'flop';
     result.handNumber = 1;
     result.board = [{rank:'Q',suit:'♠'}, {rank:'J',suit:'♠'}, {rank:'2',suit:'♦'}];
@@ -181,7 +281,134 @@ window.addEventListener('load', async () => {
         output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,error,remained,lobby:true,staleError:document.body.textContent.includes(error)});
       } else {
         await waitFor(() => document.querySelector('[aria-label="홀덤 테이블"]'));
-        if (scenario === 'guide_on' || scenario === 'guide_off') {
+        if (scenario.startsWith('sponsor_')) {
+          if (scenario === 'sponsor_missing') await waitFor(() => document.querySelector('.sponsor-name'));
+          else await waitFor(() => document.querySelector('.sponsor-mark img')?.naturalWidth > 0);
+          const mark = document.querySelector('.sponsor-mark');
+          const box = mark.getBoundingClientRect();
+          const intersects = other => box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top;
+          const board = document.querySelector('.board');
+          const placeholders = [...board.querySelectorAll('.empty-card')];
+          const slotsReserved = board.querySelectorAll('.card').length === 5;
+          const placeholdersHidden = placeholders.every(el => getComputedStyle(el).visibility === 'hidden');
+          const boardClear = !intersects(board.getBoundingClientRect());
+          const potClear = !intersects(document.querySelector('.pot-label').getBoundingClientRect());
+          const seatsClear = [...document.querySelectorAll('.felt .seat')].every(el => !intersects(el.getBoundingClientRect()));
+          const source = mark.querySelector('img');
+          const logoBox = source?.getBoundingClientRect();
+          const proportional = !source || Math.abs(logoBox.width / logoBox.height - source.naturalWidth / source.naturalHeight) < .03;
+          const accessibleName = mark.getAttribute('aria-label') || '';
+          const fallback = mark.querySelector('.sponsor-name')?.textContent || '';
+          const transparent = getComputedStyle(mark).backgroundColor === 'rgba(0, 0, 0, 0)';
+          const noTestLabel = !mark.textContent.includes('테스트 스폰서');
+          output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,
+            name:accessibleName.includes(': '),logo:!!source && source.naturalWidth > 0,
+            fallback:!!fallback, fallbackMatches:!fallback || accessibleName.endsWith(`: ${fallback}`),
+            placeholders:placeholders.length, slotsReserved,placeholdersHidden,boardClear,potClear,seatsClear,proportional,transparent,noTestLabel});
+        } else if (scenario.startsWith('station_')) {
+          if (scenario.startsWith('station_layout_')) {
+            await waitFor(() => document.querySelector('.sponsor-mark img')?.naturalWidth > 0);
+            const station = document.querySelector('.dealer-station').getBoundingClientRect();
+            const felt = document.querySelector('.felt').getBoundingClientRect();
+            const overlaps = other => station.left < other.right && station.right > other.left && station.top < other.bottom && station.bottom > other.top;
+            const dealerCards = [...document.querySelectorAll('.dealer-station .station-card')].map(el => el.getBoundingClientRect());
+            const intersects = (a,b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+            const playerOverlap = [...document.querySelectorAll('.felt .seat')].some(seat =>
+              [...seat.querySelectorAll('.seat-cards .card, .seat-stack')].some(el => dealerCards.some(card => intersects(card, el.getBoundingClientRect()))));
+            const boardOverlap = overlaps(document.querySelector('.board').getBoundingClientRect());
+            const note = document.querySelector('.center-note').getBoundingClientRect();
+            const boardRect = document.querySelector('.board').getBoundingClientRect();
+            const cueClear = !(note.left < boardRect.right && note.right > boardRect.left && note.top < boardRect.bottom && note.bottom > boardRect.top);
+            const deck = document.querySelector('[data-dealer-deck]').getBoundingClientRect();
+            const pile = document.querySelector('[data-burn-pile]').getBoundingClientRect();
+            const chipPile = document.querySelector('[data-pot-pile]').getBoundingClientRect();
+            const potCounts = Object.fromEntries([...document.querySelectorAll('[data-pot-pile] .chip-stack')].map(el => [el.dataset.denom, Number(el.dataset.count)]));
+            const itemsInside = deck.left >= station.left && deck.right <= station.right && pile.right <= boardRect.left && chipPile.left >= boardRect.right && potCounts['10'] === 2 && potCounts['25'] === 1 && potCounts['5'] === 1 && potCounts['1'] === 1;
+            const leftEdge = station.left >= felt.left && station.right <= felt.left + felt.width * .35;
+            const potLabel = document.querySelector('.pot-label').getBoundingClientRect();
+            const chipBank = document.querySelector('[data-pot-pile] .chip-bank').getBoundingClientRect();
+            const potAboveChips = potLabel.bottom <= chipBank.top && potLabel.left >= boardRect.right;
+            const identities = [...document.querySelectorAll('[data-player-info]')];
+            const identitiesOutside = identities.every(el => { const r = el.getBoundingClientRect(); return r.bottom <= felt.top || r.top >= felt.bottom; });
+            const seats = [...document.querySelectorAll('.felt .seat')];
+            const cardsInside = seats.every(seat => [...seat.querySelectorAll('.seat-cards .card')].every(card => {
+              const r = card.getBoundingClientRect(); return r.left >= felt.left && r.right <= felt.right && r.top >= felt.top && r.bottom <= felt.bottom;
+            }));
+            const chipsBeside = seats.every(seat => {
+              const cards = seat.querySelector('.seat-cards').getBoundingClientRect();
+              const chips = seat.querySelector('.seat-stack').getBoundingClientRect();
+              return !!seat.querySelector('.seat-stack .chip-bank') && chips.left >= cards.right;
+            });
+            const transparent = el => { const s = getComputedStyle(el); return s.backgroundImage === 'none' && s.backgroundColor === 'rgba(0, 0, 0, 0)' && parseFloat(s.borderWidth) === 0; };
+            const panelFree = seats.every(transparent) && transparent(document.querySelector('.dealer-station'));
+            const dealerHasNoText = !document.querySelector('.dealer-station').textContent.trim();
+            const myHandKept = !!document.querySelector('.player-hand .pocket-cards .card');
+            const brand = document.querySelector('.sponsor-mark').getBoundingClientRect();
+            const brandClear = ![...document.querySelectorAll('.felt .seat, .dealer-station .station-card, .board, .pot-label')]
+              .some(el => intersects(brand, el.getBoundingClientRect()));
+            output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,playerOverlap,boardOverlap,itemsInside,leftEdge,potAboveChips,cueClear,
+              identitiesOutside,cardsInside,chipsBeside,panelFree,dealerHasNoText,myHandKept,brandClear});
+            document.body.append(output);
+            return;
+          }
+          if (scenario === 'station_live') {
+            await waitFor(() => document.querySelector('.board-deal .burn-card'));
+            const before = document.querySelectorAll('[data-burn-pile] .burn-pile-card').length;
+            await waitFor(() => document.querySelectorAll('[data-burn-pile] .burn-pile-card').length === 1);
+            await waitFor(() => !document.querySelector('.board-deal .burn-card'));
+            output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true, before,
+              deck:!!document.querySelector('[data-dealer-deck] .station-card'),
+              burned:document.querySelectorAll('[data-burn-pile] .burn-pile-card').length});
+            document.body.append(output);
+            return;
+          }
+          output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,
+            deck:!!document.querySelector('[data-dealer-deck] .station-card'),
+            burned:document.querySelectorAll('[data-burn-pile] .burn-pile-card').length,
+            labelled:!!document.querySelector('[data-burn-pile]')?.getAttribute('aria-label')});
+        } else if (scenario.startsWith('board_')) {
+          const skipped = ['board_elapsed', 'board_reduced'].includes(scenario);
+          if (!skipped) await waitFor(() => document.querySelector('.board-deal .burn-card'));
+          if (scenario === 'board_resize') window.dispatchEvent(new Event('resize'));
+          const burn = document.querySelector('.board-deal .burn-card');
+          const cards = [...document.querySelectorAll('.board-deal .board-flight')];
+          let aligned = true;
+          if (scenario === 'board_origin' && burn) {
+            const frames = burn.getAnimations().map(a => a.effect.getKeyframes()).find(f => f[0]?.transform);
+            const coordinate = value => value?.match(/^translate\(([-\d.]+)px,\s*([-\d.]+)px\)/)?.slice(1).map(Number);
+            const start = coordinate(frames?.[0]?.transform), end = coordinate(frames?.at(-1)?.transform);
+            const layer = document.querySelector('.board-deal').getBoundingClientRect();
+            const deck = document.querySelector('[data-dealer-deck]').getBoundingClientRect();
+            const pile = document.querySelector('[data-burn-pile]').getBoundingClientRect();
+            aligned = !!start && !!end && Math.abs(start[0] - (deck.left + deck.width / 2 - layer.left)) < 1
+              && Math.abs(start[1] - (deck.top + deck.height / 2 - layer.top)) < 1
+              && Math.abs(end[0] - (pile.left + pile.width / 2 - layer.left)) < 1
+              && Math.abs(end[1] - (pile.top + pile.height / 2 - layer.top)) < 1;
+          }
+          output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,
+            burn:!!burn, indices:cards.map(card => card.dataset.boardIndex),
+            hand:!!document.querySelector('.board-deal .dealer-hand'), animated:!!burn?.getAnimations().length, aligned});
+        } else if (scenario.startsWith('deal_')) {
+          const skipped = ['deal_elapsed', 'deal_reduced'].includes(scenario);
+          if (!skipped) await waitFor(() => document.querySelector('.dealer-hand'));
+          if (scenario === 'deal_resize') window.dispatchEvent(new Event('resize'));
+          const hand = document.querySelector('.dealer-hand');
+          const cards = [...document.querySelectorAll('.pitch-back[data-deal-index]')];
+          const secondAnimation = cards[1]?.getAnimations()[0];
+          let aligned = true;
+          if (scenario === 'deal_origin' && cards.length) {
+            const frames = cards[0].getAnimations().map(a => a.effect.getKeyframes()).find(f => f[0]?.transform);
+            const start = frames?.[0]?.transform?.match(/^translate\(([-\d.]+)px,\s*([-\d.]+)px\)/)?.slice(1).map(Number);
+            const layer = document.querySelector('.opening-deal').getBoundingClientRect();
+            const deck = document.querySelector('[data-dealer-deck]').getBoundingClientRect();
+            aligned = !!start && Math.abs(start[0] - (deck.left + deck.width / 2 - layer.left)) < 1
+              && Math.abs(start[1] - (deck.top + deck.height / 2 - layer.top)) < 1;
+          }
+          output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,
+            hand:!!hand, order:cards.map(card => card.dataset.dealSeat),
+            handAnimated:!!hand?.getAnimations().length, aligned,
+            resumed:scenario !== 'deal_resumed' || secondAnimation?.effect.getTiming().delay < 350});
+        } else if (['guide_on', 'guide_off', 'guide_retry', 'guide_stale'].includes(scenario)) {
           const navBoxes = [...document.querySelector('.topbar').children].map(element => element.getBoundingClientRect());
           const navReadable = navBoxes.every((box, i) => box.left >= 0 && box.right <= window.innerWidth && (!i || navBoxes[i-1].right <= box.left));
           button('족보 안내').click();
@@ -189,6 +416,14 @@ window.addEventListener('load', async () => {
           const hasProbabilityColumn = document.querySelector('.hand-guide-label').textContent.includes('최종 족보 확률');
           const list = document.querySelector('.hand-guide').textContent;
           let updated = false;
+          let retried = false;
+          let staleIgnored = false;
+          if (scenario === 'guide_retry') {
+            await waitFor(() => document.querySelector('.hand-guide-retry'));
+            document.querySelector('.hand-guide-retry').click();
+            await waitFor(() => document.querySelector('.hand-guide-rank strong')?.textContent.includes('%'));
+            retried = failedWorkerOnce && probabilityAttempts >= 2;
+          }
           if (scenario === 'guide_on') {
             await waitFor(() => document.querySelector('.hand-guide-rank strong')?.textContent.includes('%'));
             const callButton = [...document.querySelectorAll('.action-btn')].find(b => b.textContent.trim().startsWith('콜'));
@@ -196,9 +431,19 @@ window.addEventListener('load', async () => {
             await waitFor(() => acted && document.querySelector('.hand-guide-context').textContent.includes('현재 내 족보 · 스트레이트 플러시'));
             updated = true;
           }
+          if (scenario === 'guide_stale') {
+            await waitFor(() => staleDelivery);
+            const callButton = [...document.querySelectorAll('.action-btn')].find(b => b.textContent.trim().startsWith('콜'));
+            callButton.click();
+            await waitFor(() => acted && document.querySelector('.hand-guide-context').textContent.includes('현재 내 족보 · 스트레이트 플러시'));
+            updated = true;
+            staleDelivery();
+            await new Promise(resolve => setTimeout(resolve, 25));
+            staleIgnored = document.querySelector('.hand-guide-context').textContent.includes('현재 내 족보 · 스트레이트 플러시');
+          }
           document.querySelector('.hand-guide-close').click();
           await waitFor(() => !document.querySelector('.hand-guide'));
-          output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,navReadable,hasProbabilityColumn,hasRanking:list.includes('스트레이트 플러시'),updated,closed:!document.querySelector('.hand-guide')});
+          output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,navReadable,hasProbabilityColumn,hasRanking:list.includes('스트레이트 플러시'),updated,retried,staleIgnored,disabledNoWorker:scenario!=='guide_off'||probabilityAttempts===0,noProbabilityRequests:probabilityNetworkCalls===0,closed:!document.querySelector('.hand-guide')});
         } else if (['bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'].includes(scenario)) {
           if (scenario !== 'old_motion') {
             const actionButton = [...document.querySelectorAll('.action-btn')].find(b => b.textContent.trim().startsWith(scenario === 'check_motion' ? '체크' : '콜'));
@@ -222,8 +467,8 @@ window.addEventListener('load', async () => {
           } else output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,chips});
         } else if (scenario === 'positions') {
           const own = document.querySelector('.player-hand .position-badges')?.textContent;
-          const opponent = document.querySelector('[data-deal-seat="opponent-id"] .position-badges')?.textContent;
-          const waiting = !!document.querySelector('[data-deal-seat="waiting-id"] .position-badges');
+          const opponent = document.querySelector('[data-player-info="opponent-id"] .position-badges')?.textContent;
+          const waiting = !!document.querySelector('[data-player-info="waiting-id"] .position-badges');
           output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,own,opponent,waiting});
         } else output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,inviteRemoved:!location.search.includes('invite=')});
       }
@@ -265,9 +510,16 @@ class InvitationPageBrowserTests(unittest.TestCase):
                 cases += [(scenario, '1000,700') for scenario in ('resume_accept', 'resume_decline', 'resume_failure', 'resume_slow')]
                 cases += [(scenario, '390,844') for scenario in ('resume_accept', 'resume_decline')]
                 cases += [('positions', '1000,700'), ('positions', '390,844')]
+                cases += [(scenario, size) for scenario in ('deal_heads', 'deal_multi', 'deal_elapsed', 'deal_reduced', 'deal_resumed', 'deal_resize', 'deal_origin') for size in ('1000,700', '390,844')]
+                cases += [(scenario, size) for scenario in ('board_flop', 'board_turn', 'board_elapsed', 'board_reduced', 'board_resize', 'board_origin') for size in ('1000,700', '390,844')]
+                cases += [(scenario, size) for scenario in ('station_empty', 'station_complete', 'station_live') for size in ('1000,700', '390,844')]
+                cases += [(scenario, size) for scenario in ('station_layout_2', 'station_layout_3', 'station_layout_9') for size in ('1000,700', '390,844')]
+                cases += [(scenario, size) for scenario in ('sponsor_0', 'sponsor_3', 'sponsor_4', 'sponsor_5', 'sponsor_missing', 'sponsor_square') for size in ('1000,700', '390,844')]
                 cases += [(scenario, '1000,700') for scenario in ('bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion')]
                 cases += [('bet_motion', '390,844'), ('timeout_return', '1000,700')]
                 cases += [(scenario, size) for scenario in ('guide_on', 'guide_off') for size in ('1000,700', '390,844')]
+                cases += [('guide_retry', '390,844')]
+                cases += [('guide_stale', '390,844')]
                 cases += [(scenario, '390,844') for scenario in ('create_on', 'create_off')]
                 for scenario, window_size in cases:
                     with self.subTest(scenario=scenario, window_size=window_size):
@@ -276,7 +528,7 @@ class InvitationPageBrowserTests(unittest.TestCase):
                         url = f'http://127.0.0.1:{server.server_port}/?{query}'
                         command = [CHROME, '--headless', '--no-sandbox', '--disable-gpu',
                                    '--disable-dev-shm-usage', '--window-size=' + window_size, '--virtual-time-budget=6000']
-                        if scenario == 'reduced_motion':
+                        if scenario in ('reduced_motion', 'deal_reduced', 'board_reduced'):
                             command.append('--force-prefers-reduced-motion')
                         result = subprocess.run(command + ['--dump-dom', url], capture_output=True, text=True, timeout=25, check=True)
                         content = result.stdout.split('<pre id="browser-test-result">', 1)
@@ -293,10 +545,33 @@ class InvitationPageBrowserTests(unittest.TestCase):
                                 expected.update(resumes=1, error='복귀할 수 없습니다.', remained=True, lobby=True, staleError=False)
                             else:
                                 expected.update(resumes=0, lobby=True, lobbyDuringCheck=False)
-                        elif scenario in ('guide_on', 'guide_off'):
-                            expected.update(joins=1, table=True, navReadable=True, hasProbabilityColumn=scenario == 'guide_on', hasRanking=True, updated=scenario == 'guide_on', closed=True)
+                        elif scenario.startswith('sponsor_'):
+                            missing = scenario == 'sponsor_missing'
+                            expected.update(joins=1, table=True, name=True, logo=not missing,
+                                            fallback=missing, fallbackMatches=True,
+                                            placeholders=5 if missing or scenario == 'sponsor_square' else 5 - int(scenario.split('_')[1]),
+                                            slotsReserved=True, placeholdersHidden=True, boardClear=True, potClear=True, seatsClear=True, proportional=True,
+                                            transparent=True, noTestLabel=True)
+                        elif scenario.startswith('station_'):
+                            if scenario.startswith('station_layout_'):
+                                expected.update(joins=1, table=True, playerOverlap=False, boardOverlap=False, itemsInside=True, leftEdge=True, potAboveChips=True, cueClear=True,
+                                                identitiesOutside=True, cardsInside=True, chipsBeside=True, panelFree=True, dealerHasNoText=True, myHandKept=True, brandClear=True)
+                            elif scenario == 'station_live':
+                                expected.update(joins=1, table=True, before=0, deck=True, burned=1)
+                            else:
+                                expected.update(joins=1, table=True, deck=True, burned=3 if scenario == 'station_complete' else 0, labelled=True)
+                        elif scenario.startswith('board_'):
+                            skipped = scenario in ('board_elapsed', 'board_reduced', 'board_resize')
+                            indices = [] if skipped else (['0','1','2'] if scenario == 'board_flop' else ['3'])
+                            expected.update(joins=1, table=True, burn=not skipped, indices=indices, hand=not skipped, animated=not skipped, aligned=True)
+                        elif scenario.startswith('deal_'):
+                            skipped = scenario in ('deal_elapsed', 'deal_reduced', 'deal_resize')
+                            order = [] if skipped else (['opponent-id', 'third-id', 'player-id'] if scenario == 'deal_multi' else ['opponent-id', 'player-id']) * 2
+                            expected.update(joins=1, table=True, hand=not skipped, order=order, handAnimated=not skipped, aligned=True, resumed=True)
+                        elif scenario in ('guide_on', 'guide_off', 'guide_retry', 'guide_stale'):
+                            expected.update(joins=1, table=True, navReadable=True, hasProbabilityColumn=scenario != 'guide_off', hasRanking=True, updated=scenario in ('guide_on','guide_stale'), retried=scenario == 'guide_retry', staleIgnored=scenario == 'guide_stale', disabledNoWorker=True, noProbabilityRequests=True, closed=True)
                         elif scenario in ('bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'):
-                            expected.update(joins=1, table=True, chips=3 if scenario in ('bet_motion', 'opponent_motion') else 0)
+                            expected.update(joins=1, table=True, chips=1 if scenario in ('bet_motion', 'opponent_motion') else 0)
                             if scenario in ('bet_motion', 'opponent_motion'):
                                 expected['moved'] = True
                         elif scenario == 'positions':

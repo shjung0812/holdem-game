@@ -8,7 +8,7 @@ export default function PotAward({ results }) {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (motion.matches) return;
     const table = layer.parentElement;
-    const pot = table.querySelector('.pot-label').getBoundingClientRect();
+    const pot = table.querySelector('[data-pot-pile] .chip-bank').getBoundingClientRect();
     const bounds = layer.getBoundingClientRect();
     const x = pot.left + pot.width / 2 - bounds.left;
     const y = pot.top + pot.height / 2 - bounds.top;

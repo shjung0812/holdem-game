@@ -121,7 +121,7 @@
 }
 .loading { display: grid; place-items: center; color: var(--muted); font: 12px 'DM Mono', monospace; letter-spacing: .08em; }
 
-/* Every visible chip is a real denomination from the player's stack. */
+/* Render chip amounts with the table’s configured denominations. */
 .chip-bank { display: inline-flex; align-items: flex-end; justify-content: center; min-height: 26px; vertical-align: middle; }
 .chip-stack { --face: #3b8b56; --edge: #14502f; position: relative; display: inline-block; flex: 0 0 25px; width: 25px; height: calc(8px + var(--count) * 2.25px); margin: 0 -3px; filter: drop-shadow(0 3px 2px #0008); }
 .chip-stack i { position: absolute; left: 1px; bottom: calc(var(--i) * 2.25px); display: block; width: 23px; height: 9px; border: 1px solid var(--face); border: 1px solid color-mix(in srgb, var(--face), white 38%); border-radius: 50%; background: var(--face); background: repeating-conic-gradient(from 4deg, #fff8e8 0deg 8deg, transparent 8deg 24deg), linear-gradient(180deg, color-mix(in srgb, var(--face), white 27%), var(--face) 48%, var(--edge)); box-shadow: inset 0 1px 2px #fff8, inset 0 -2px 2px #0008, 0 1px 1px #0008; }
@@ -183,7 +183,7 @@
   font-size: clamp(21px, 2.7vw, 30px);
 }
 .table-center .board .card .suit { font-size: clamp(22px, 3vw, 34px); }
-.board .empty-card { border: 1px dashed #d1e3c74d; background: #092e211f; box-shadow: inset 0 2px 6px #00201638; }
+.board .empty-card { visibility: hidden; }
 .board .empty-card::after { content: none; }
 .pocket-cards .rank, .board .rank { z-index: 1; font-weight: 700; line-height: .95; }
 .pocket-cards .suit, .board .suit { align-self: flex-end; line-height: 1; }

@@ -1,0 +1,37 @@
+/* The sponsor image retains its original colors and transparent background. */
+.salon .felt .sponsor-mark {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 64px;
+  justify-content: center;
+  width: clamp(170px, 20vw, 250px);
+  pointer-events: none;
+  text-align: center;
+}
+.sponsor-mark img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 64px;
+  height: auto;
+  object-fit: contain;
+}
+.sponsor-label {
+  color: #f8f4e8;
+  font: 600 9px/1.1 'DM Sans', sans-serif;
+  letter-spacing: .14em;
+}
+.sponsor-name {
+  color: #f8f4e8;
+  font: 700 clamp(14px, 2vw, 22px)/1.2 'DM Sans', sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .salon .felt .sponsor-mark { width: min(39vw, 150px); min-height: 42px; gap: 2px; }
+  .sponsor-mark img { max-height: 42px; }
+  .sponsor-label { font-size: 8px; }
+}
