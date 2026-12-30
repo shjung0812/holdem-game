@@ -25,7 +25,7 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await game_service.restore_rooms()
-    task = asyncio.create_task(game_service.monitor_connections()) if game_service.history_enabled() else None
+    task = asyncio.create_task(game_service.monitor_connections())
     try:
         yield
     finally:

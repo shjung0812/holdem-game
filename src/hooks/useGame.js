@@ -47,6 +47,28 @@ export function useGame(user) {
     return () => { active = false; };
   }, [user?.id]);
 
+  const handleMissingRoom = useCallback(async message => {
+    const sequence = ++resumeQuerySequence.current;
+    requestSequence.current += 1;
+    sessionStorage.removeItem('river-room');
+    setSession(null);
+    setSnapshot(null);
+    setReconnecting(false);
+    setError(message);
+    setResumeCheckedFor(null);
+    try {
+      const result = await lastGame();
+      if (sequence === resumeQuerySequence.current && result.enabled && result.game) {
+        setResumeCandidate(result.game);
+        setError('');
+      }
+    } catch {
+      // Keep the original room error and allow the user to return to the lobby.
+    } finally {
+      if (sequence === resumeQuerySequence.current) setResumeCheckedFor(user?.id || null);
+    }
+  }, [user?.id]);
+
   const refresh = useCallback(async () => {
     if (!session) return;
     const sequence = ++requestSequence.current;
@@ -59,16 +81,12 @@ export function useGame(user) {
     } catch (requestError) {
       if (sequence !== requestSequence.current) return;
       if (requestError.status === 404) {
-        setError(requestError.message);
-        sessionStorage.removeItem('river-room');
-        setSession(null);
-        setSnapshot(null);
-        setReconnecting(false);
+        await handleMissingRoom(requestError.message);
       } else {
         setReconnecting(true);
       }
     }
-  }, [session]);
+  }, [session, handleMissingRoom]);
 
   useEffect(() => {
     if (!session) return undefined;
@@ -91,11 +109,7 @@ export function useGame(user) {
           return;
         }
         if (requestError.status === 404) {
-          setError(requestError.message);
-          sessionStorage.removeItem('river-room');
-          setSession(null);
-          setSnapshot(null);
-          setReconnecting(false);
+          await handleMissingRoom(requestError.message);
         } else {
           setReconnecting(true);
           timer = window.setTimeout(update, 2000);
@@ -109,7 +123,7 @@ export function useGame(user) {
       requestSequence.current += 1;
       window.clearTimeout(timer);
     };
-  }, [session]);
+  }, [session, handleMissingRoom]);
 
   useEffect(() => {
     if (!session) return undefined;

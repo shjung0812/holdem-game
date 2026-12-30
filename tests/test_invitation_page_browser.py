@@ -19,9 +19,12 @@ const scenario = new URLSearchParams(location.search).get('scenario');
 const fakeUser = {id:'user', nickname:'player'};
 let joins = 0;
 let resumes = 0;
+let lastCalls = 0;
+let stateCalls = 0;
 let acted = false;
 let checkingLast = false;
 let lobbyDuringCheck = false;
+if (scenario === 'timeout_return') sessionStorage.setItem('river-room', JSON.stringify({owner:'user',session:{id:'player-id',code:'1234',name:'player'}}));
 setInterval(() => { if (checkingLast && document.querySelector('.entry')) lobbyDuringCheck = true; }, 10);
 window.fetch = async (url, options) => {
   const path = new URL(url, location.href).pathname;
@@ -50,14 +53,18 @@ window.fetch = async (url, options) => {
     aiThinking:false,autoStart:false,turnVersion:null,turnReadyAt:null,serverTime:Date.now()/1000
   };
   else if (path === '/api/games/last') {
+    lastCalls++;
     if (scenario === 'resume_slow') {
       checkingLast = true;
       await new Promise(resolve => setTimeout(resolve, 500));
       checkingLast = false;
     }
-    result = scenario.startsWith('resume_')
+    result = (scenario.startsWith('resume_') || (scenario === 'timeout_return' && lastCalls > 1))
       ? {enabled:true,game:{gameId:'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',code:'1234'}}
       : {enabled:false,game:null};
+  }
+  if (path === '/api/state' && scenario === 'timeout_return' && ++stateCalls === 1) {
+    status = 404; result = {error:'방을 찾을 수 없습니다.'};
   }
   if (path === '/api/state' && ['positions', 'bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'].includes(scenario)) {
     result.phase = 'preflop';
@@ -98,7 +105,7 @@ window.addEventListener('load', async () => {
       setValue(document.querySelector('input[type="password"]'), 'password');
       document.querySelector('.auth-card').requestSubmit();
     }
-    if (scenario.startsWith('resume_')) {
+    if (scenario.startsWith('resume_') || scenario === 'timeout_return') {
       await waitFor(() => document.querySelector('#resume-page-title'));
       const onlyResume = !document.querySelector('.entry') && document.body.textContent.includes('방 코드 1234');
       const beforeResume = resumes;
@@ -213,11 +220,11 @@ class InvitationPageBrowserTests(unittest.TestCase):
                 cases += [(scenario, '390,844') for scenario in ('resume_accept', 'resume_decline')]
                 cases += [('positions', '1000,700'), ('positions', '390,844')]
                 cases += [(scenario, '1000,700') for scenario in ('bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion')]
-                cases += [('bet_motion', '390,844')]
+                cases += [('bet_motion', '390,844'), ('timeout_return', '1000,700')]
                 for scenario, window_size in cases:
                     with self.subTest(scenario=scenario, window_size=window_size):
                         invitation = 'bad' if scenario == 'invalid' else 'a' * 32
-                        query = f'scenario={scenario}' if scenario.startswith('resume_') else f'invite={invitation}&scenario={scenario}'
+                        query = f'scenario={scenario}' if scenario.startswith('resume_') or scenario == 'timeout_return' else f'invite={invitation}&scenario={scenario}'
                         url = f'http://127.0.0.1:{server.server_port}/?{query}'
                         command = [CHROME, '--headless', '--no-sandbox', '--disable-gpu',
                                    '--disable-dev-shm-usage', '--window-size=' + window_size, '--virtual-time-budget=6000']
@@ -228,9 +235,9 @@ class InvitationPageBrowserTests(unittest.TestCase):
                         self.assertEqual(len(content), 2, '초대 흐름의 결과를 읽지 못했습니다')
                         actual = json.loads(content[1].split('</pre>', 1)[0])
                         expected = {'onlyInvitation': True, 'beforeJoin': 0}
-                        if scenario.startswith('resume_'):
+                        if scenario.startswith('resume_') or scenario == 'timeout_return':
                             expected = {'onlyResume': True, 'beforeResume': 0}
-                            if scenario == 'resume_accept':
+                            if scenario in ('resume_accept', 'timeout_return'):
                                 expected.update(resumes=1, table=True)
                             elif scenario == 'resume_failure':
                                 expected.update(resumes=1, error='복귀할 수 없습니다.', remained=True, lobby=True, staleError=False)

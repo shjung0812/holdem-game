@@ -395,11 +395,18 @@ class GameHistoryMigrationTests(unittest.TestCase):
                                        (room['gameId'],))
                         row = cursor.fetchone()
                         self.assertEqual((row['status'], row['host_id'], row['closing_reason']),
-                                         ('playing', '4' * 32, 'one_human_left'))
+                                         ('playing', '4' * 32, None))
                     await game_service.auto_disconnected_turn(room, room['version'], host['id'], 0)
                     await game_service.take_action(host['code'], guest['id'], 'fold', None, 1, user_id='4' * 32)
                     self.assertEqual(room['phase'], 'showdown')
-                    game_service.finish_room(room)
+                    host_history_id = room['players'][0]['historyId']
+                    settled_chips = room['players'][0]['chips']
+                    game_service.remove_departed(room)
+                    self.assertEqual((await game_service.last_game('3' * 32))['gameId'], room['gameId'])
+                    returned = await game_service.resume_game('3' * 32, room['gameId'])
+                    self.assertEqual(next(p for p in room['players'] if p['id'] == returned['id'])['chips'], settled_chips)
+                    await game_service.leave_room(host['code'], returned['id'], '3' * 32)
+                    await game_service.leave_room(host['code'], guest['id'], '4' * 32)
                     with connect_to_test() as db, db.cursor() as cursor:
                         cursor.execute('SELECT status,host_id,ended_at FROM river_games WHERE game_id=%s',
                                        (room['gameId'],))
@@ -407,7 +414,7 @@ class GameHistoryMigrationTests(unittest.TestCase):
                         self.assertEqual((row['status'], row['host_id']), ('finished', '4' * 32))
                         self.assertIsNotNone(row['ended_at'])
                         cursor.execute('SELECT left_at FROM river_game_participants WHERE participant_id=%s',
-                                       (room['players'][0]['historyId'],))
+                                       (host_history_id,))
                         self.assertIsNotNone(cursor.fetchone()['left_at'])
                 finally:
                     rooms.rooms.pop(host['code'], None)

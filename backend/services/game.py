@@ -22,7 +22,7 @@ DEAL_SECONDS = 2.2
 AI_THINK_SECONDS = (4.0, 7.0)
 NEXT_HAND_SECONDS = 6
 PROACTIVE_CHAT_INTERVAL = 45
-DISCONNECT_SECONDS = 15
+DISCONNECT_SECONDS = 30
 DISCONNECT_CHECK_SECONDS = 2
 
 
@@ -95,9 +95,38 @@ def remove_departed(room):
     remaining = [p for p in previous if not p.get('leaving')]
     if not remaining:
         return
+    balances = room.setdefault('departedPlayers', {})
+    for participant in departed:
+        if not participant['ai'] and participant.get('userId'):
+            balances[participant['userId']] = {'chips': participant['chips'], 'name': participant['name']}
     room['players'] = remaining
     room['dealerIndex'] = remaining.index(candidate)
     persist_lifecycle(room, departed)
+
+
+def mark_departures(room, departed):
+    """Apply one or more departures under the room lock."""
+    for participant in departed:
+        participant['leaving'] = True
+        participant['disconnected'] = True
+    remaining = [p for p in room['players'] if not p['ai'] and not p.get('leaving')]
+    if remaining and any(p['id'] == room['hostId'] for p in departed):
+        room['hostId'] = next((p['id'] for p in remaining if not p.get('disconnected')), remaining[0]['id'])
+    if not remaining:
+        # Existing database schemas use this legacy value for an occupancy closure.
+        start_closing(room, 'one_human_left')
+    if room.get('closingReason'):
+        persist_lifecycle(room)
+        if room['phase'] in ('lobby', 'showdown'):
+            finish_room(room)
+        else:
+            schedule(room)
+    elif room['phase'] in ('lobby', 'showdown'):
+        remove_departed(room)
+        schedule(room)
+    else:
+        persist_lifecycle(room)
+        schedule(room)
 
 
 async def auto_disconnected_turn(room, version, player_id, ready_at):
@@ -134,17 +163,12 @@ async def monitor_connections():
             for room in list(rooms.rooms.values()):
                 if room.get('historyFailed'):
                     continue
-                changed = False
-                for player in room['players']:
-                    if player['ai'] or player.get('leaving') or player.get('disconnected'):
-                        continue
-                    if now - player.get('lastSeen', now) >= DISCONNECT_SECONDS:
-                        player['disconnected'] = True
-                        changed = True
-                if changed:
+                departed = [player for player in room['players']
+                            if not player['ai'] and not player.get('leaving')
+                            and now - player.get('lastSeen', now) >= DISCONNECT_SECONDS]
+                if departed:
                     try:
-                        persist_snapshot(room)
-                        schedule(room)
+                        mark_departures(room, departed)
                     except Exception:
                         logger.exception('Failed to save disconnect state')
 
@@ -182,7 +206,7 @@ def authenticate(code, player_id, user_id=None):
     if not p:
         raise game.GameError('방을 찾을 수 없습니다.')
     if p.get('leaving'):
-        raise game.GameError('퇴장 처리 중인 좌석입니다.')
+        raise game.GameError('방을 찾을 수 없습니다.')
     if room.get('historyFailed'):
         raise game.GameError('게임 이력을 저장하지 못해 방을 일시 중지했습니다.')
     if history_enabled() and user_id:
@@ -423,57 +447,75 @@ async def create_room(name, ai, user_id=None):
 
 async def join_room(code, name, user_id=None, *, invitation_game_id=None):
     async with rooms.lock:
-        if invitation_game_id is not None:
-            invited = next((r for r in rooms.rooms.values() if r.get('gameId') == invitation_game_id), None)
-            if not invited or invited.get('closingReason'):
-                raise game.GameError('초대받은 방을 찾을 수 없거나 종료되었습니다.')
-            code = invited['code']
-        existing_room = rooms.rooms.get(code)
-        if existing_room and existing_room.get('closingReason'):
-            raise game.GameError('종료 중인 방에는 참가할 수 없습니다.')
-        if existing_room and existing_room.get('historyFailed'):
-            raise game.GameError('게임 이력을 저장하지 못해 방을 일시 중지했습니다.')
-        if user_id and existing_room:
-            existing = next((p for p in existing_room['players'] if not p['ai'] and p.get('userId') == user_id), None)
-            if existing:
-                if existing.get('leaving'):
-                    raise game.GameError('퇴장 처리 중인 좌석입니다.')
-                existing['lastSeen'] = time.time()
-                existing['disconnected'] = False
-                if history_enabled():
-                    latest = history.last_a_entry(user_id)
-                    if not latest or latest['game_id'] != existing_room.get('gameId'):
-                        raise game.GameError('마지막으로 참가한 게임만 복귀할 수 있습니다.')
-                    try:
-                        history.record_a_entry(existing_room['gameId'], user_id, existing['historyId'],
-                                               existing['seatNo'], history_time(), room=existing_room)
-                    except history.HistoryError:
-                        raise
-                    except Exception:
-                        existing_room['historyFailed'] = True
-                        raise
-                return {'id': existing['id'], 'code': code}
-        room, p = rooms.join(code, clean_name(name))
-        p['userId'] = user_id
-        p['lastSeen'] = time.time()
-        if history_enabled() and user_id:
-            p['historyId'] = secrets.token_hex(16)
-            taken = {other['seatNo'] for other in room['players'] if other is not p}
-            p['seatNo'] = next(seat for seat in range(1, 10) if seat not in taken)
-            dealer_id = room['players'][room['dealerIndex']]['id']
-            turn_id = room['players'][room['turnIndex']]['id'] if room['turnIndex'] is not None else None
-            room['players'].sort(key=lambda participant: participant['seatNo'])
-            room['dealerIndex'] = next(i for i, participant in enumerate(room['players']) if participant['id'] == dealer_id)
-            if turn_id is not None:
-                room['turnIndex'] = next(i for i, participant in enumerate(room['players']) if participant['id'] == turn_id)
-            try:
-                history.record_a_entry(room['gameId'], user_id, p['historyId'], p['seatNo'], history_time(), room=room)
-            except Exception:
-                room['historyFailed'] = True
-                raise
-        if room['phase'] == 'showdown':
-            schedule(room)
-        return {'id': p['id'], 'code': room['code']}
+        return _join_room_locked(code, name, user_id, invitation_game_id=invitation_game_id)
+
+
+def _join_room_locked(code, name, user_id=None, *, invitation_game_id=None):
+    if invitation_game_id is not None:
+        invited = next((r for r in rooms.rooms.values() if r.get('gameId') == invitation_game_id), None)
+        if not invited or invited.get('closingReason'):
+            raise game.GameError('초대받은 방을 찾을 수 없거나 종료되었습니다.')
+        code = invited['code']
+    existing_room = rooms.rooms.get(code)
+    if existing_room and existing_room.get('closingReason'):
+        raise game.GameError('종료 중인 방에는 참가할 수 없습니다.')
+    if existing_room and existing_room.get('historyFailed'):
+        raise game.GameError('게임 이력을 저장하지 못해 방을 일시 중지했습니다.')
+    if user_id and existing_room:
+        existing = next((p for p in existing_room['players'] if not p['ai'] and p.get('userId') == user_id), None)
+        if existing:
+            if history_enabled():
+                latest = history.last_a_entry(user_id)
+                if not latest or latest['game_id'] != existing_room.get('gameId'):
+                    raise game.GameError('마지막으로 참가한 게임만 복귀할 수 있습니다.')
+            was_leaving = existing.get('leaving')
+            was_disconnected = existing.get('disconnected')
+            previous_seen = existing.get('lastSeen')
+            existing.pop('leaving', None)
+            existing['lastSeen'] = time.time()
+            existing['disconnected'] = False
+            if history_enabled():
+                try:
+                    history.record_a_entry(existing_room['gameId'], user_id, existing['historyId'],
+                                           existing['seatNo'], history_time(), room=existing_room)
+                except history.HistoryError:
+                    if was_leaving:
+                        existing['leaving'] = was_leaving
+                    existing['disconnected'] = was_disconnected
+                    if previous_seen is None:
+                        existing.pop('lastSeen', None)
+                    else:
+                        existing['lastSeen'] = previous_seen
+                    raise
+                except Exception:
+                    existing_room['historyFailed'] = True
+                    raise
+            schedule(existing_room)
+            return {'id': existing['id'], 'code': code}
+    room, p = rooms.join(code, clean_name(name))
+    p['userId'] = user_id
+    p['lastSeen'] = time.time()
+    saved = room.setdefault('departedPlayers', {}).pop(user_id, None) if user_id else None
+    if saved is not None:
+        p['chips'] = saved['chips']
+    if history_enabled() and user_id:
+        p['historyId'] = secrets.token_hex(16)
+        taken = {other['seatNo'] for other in room['players'] if other is not p}
+        p['seatNo'] = next(seat for seat in range(1, 10) if seat not in taken)
+        dealer_id = room['players'][room['dealerIndex']]['id']
+        turn_id = room['players'][room['turnIndex']]['id'] if room['turnIndex'] is not None else None
+        room['players'].sort(key=lambda participant: participant['seatNo'])
+        room['dealerIndex'] = next(i for i, participant in enumerate(room['players']) if participant['id'] == dealer_id)
+        if turn_id is not None:
+            room['turnIndex'] = next(i for i, participant in enumerate(room['players']) if participant['id'] == turn_id)
+        try:
+            history.record_a_entry(room['gameId'], user_id, p['historyId'], p['seatNo'], history_time(), room=room)
+        except Exception:
+            room['historyFailed'] = True
+            raise
+    if room['phase'] == 'showdown':
+        schedule(room)
+    return {'id': p['id'], 'code': room['code']}
 
 
 async def last_game(user_id):
@@ -481,16 +523,14 @@ async def last_game(user_id):
         return None
     async with rooms.lock:
         row = history.last_a_entry(user_id)
-        if not row or row['status'] not in ('lobby', 'playing') or not row['participant_id']:
+        if not row or row['status'] not in ('lobby', 'playing'):
             return None
         room = rooms.rooms.get(row['room_code'])
-        if not room or room.get('gameId') != row['game_id'] or room.get('historyFailed'):
+        if not room or room.get('gameId') != row['game_id'] or room.get('historyFailed') or room.get('closingReason'):
             return None
         participant = next((p for p in room['players'] if not p['ai'] and p.get('userId') == user_id
                             and p.get('historyId') == row['participant_id']), None)
-        if not participant:
-            return None
-        if participant.get('leaving'):
+        if not participant and user_id not in room.get('departedPlayers', {}):
             return None
         return {'gameId': row['game_id'], 'code': row['room_code']}
 
@@ -503,24 +543,15 @@ async def resume_game(user_id, game_id):
         if not row or row['game_id'] != game_id or row['status'] not in ('lobby', 'playing'):
             raise game.GameError('방을 찾을 수 없습니다.')
         room = rooms.rooms.get(row['room_code'])
-        if not room or room.get('gameId') != game_id or room.get('historyFailed'):
+        if not room or room.get('gameId') != game_id or room.get('historyFailed') or room.get('closingReason'):
             raise game.GameError('방을 찾을 수 없습니다.')
         participant = next((p for p in room['players'] if not p['ai'] and p.get('userId') == user_id
                             and p.get('historyId') == row['participant_id']), None)
-        if not participant:
+        saved = room.get('departedPlayers', {}).get(user_id)
+        if not participant and saved is None:
             raise game.GameError('방을 찾을 수 없습니다.')
-        if participant.get('leaving'):
-            raise game.GameError('방을 찾을 수 없습니다.')
-        participant['lastSeen'] = time.time()
-        participant['disconnected'] = False
-        try:
-            history.record_a_entry(game_id, user_id, participant['historyId'], participant['seatNo'], history_time(), room=room)
-        except history.HistoryError:
-            raise
-        except Exception:
-            room['historyFailed'] = True
-            raise
-        return {'id': participant['id'], 'code': room['code']}
+        name = participant['name'] if participant else saved['name']
+        return _join_room_locked(room['code'], name, user_id, invitation_game_id=game_id)
 
 
 async def invite_ai(code, player_id, user_id=None):
@@ -611,26 +642,7 @@ async def set_auto_start(code, player_id, enabled, user_id=None):
 async def leave_room(code, player_id, user_id=None):
     async with rooms.lock:
         room, player = authenticate(code, player_id, user_id)
-        humans = [p for p in room['players'] if not p['ai'] and not p.get('leaving')]
-        player['leaving'] = True
-        player['disconnected'] = True
-        remaining = [p for p in humans if p is not player]
-        if room['hostId'] == player_id and remaining:
-            room['hostId'] = remaining[0]['id']
-        if not remaining or (len(humans) >= 2 and len(remaining) == 1):
-            start_closing(room, 'one_human_left')
-        if room.get('closingReason'):
-            persist_lifecycle(room)
-            if room['phase'] in ('lobby', 'showdown'):
-                finish_room(room)
-            else:
-                schedule(room)
-        elif room['phase'] in ('lobby', 'showdown'):
-            remove_departed(room)
-            schedule(room)
-        else:
-            persist_lifecycle(room)
-            schedule(room)
+        mark_departures(room, [player])
         return {'ok': True}
 
 
