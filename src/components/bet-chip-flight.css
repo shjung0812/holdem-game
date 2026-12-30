@@ -1,0 +1,21 @@
+.bet-flight-layer { position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; }
+.bet-flight-chip {
+  position: absolute;
+  width: 22px;
+  height: 15px;
+  opacity: 0;
+  border: 2px dashed #fff1c2;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #a7672d 35%, #e8b966 42%, #8d5326 75%);
+  box-shadow: 0 2px #85562e, 0 4px 5px #211b2190;
+  animation: bet-chip-to-pot 650ms ease-in both;
+}
+.bet-flight-chip:nth-child(2) { background: radial-gradient(ellipse, #215e42 35%, #84b77c 42%, #1b5239 75%); }
+.bet-flight-chip:nth-child(3) { background: radial-gradient(ellipse, #79444b 35%, #e2a394 42%, #713841 75%); }
+@keyframes bet-chip-to-pot {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.75); }
+  15% { opacity: 1; }
+  65% { opacity: 1; transform: translate(calc(-50% + var(--flight-mid-x)), calc(-50% + var(--flight-mid-y))) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--flight-x)), calc(-50% + var(--flight-y))) scale(.65); }
+}
+@media (prefers-reduced-motion: reduce) { .bet-flight-chip { animation: none; display: none; } }

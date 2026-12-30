@@ -19,6 +19,7 @@ const scenario = new URLSearchParams(location.search).get('scenario');
 const fakeUser = {id:'user', nickname:'player'};
 let joins = 0;
 let resumes = 0;
+let acted = false;
 let checkingLast = false;
 let lobbyDuringCheck = false;
 setInterval(() => { if (checkingLast && document.querySelector('.entry')) lobbyDuringCheck = true; }, 10);
@@ -30,6 +31,7 @@ window.fetch = async (url, options) => {
     else result = {user: fakeUser};
   }
   else if (path === '/api/auth/login') result = {user: fakeUser};
+  else if (path === '/api/action') { acted = true; result = {ok:true}; }
   else if (path === '/api/games/resume') {
     resumes++;
     if (scenario === 'resume_failure') { status = 400; result = {error:'복귀할 수 없습니다.'}; }
@@ -57,7 +59,7 @@ window.fetch = async (url, options) => {
       ? {enabled:true,game:{gameId:'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',code:'1234'}}
       : {enabled:false,game:null};
   }
-  if (path === '/api/state' && scenario === 'positions') {
+  if (path === '/api/state' && ['positions', 'bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'].includes(scenario)) {
     result.phase = 'preflop';
     result.handNumber = 1;
     result.players[0].positionNames = ['BTN', 'SB'];
@@ -65,6 +67,16 @@ window.fetch = async (url, options) => {
       isDealer:false,isHost:false,isAI:false,rankLabel:'',won:false,holeCards:[],positionNames:['BB']});
     result.players.push({id:'waiting-id',name:'waiting',chips:1000,streetBet:0,folded:true,allIn:false,
       isDealer:false,isHost:false,isAI:false,rankLabel:'',won:false,holeCards:[],positionNames:[],waitingNextHand:true});
+    if (scenario !== 'positions') {
+      result.currentBet = 20;
+      result.players[0].streetBet = scenario === 'check_motion' ? 20 : 10;
+      result.turnPlayerId = acted ? 'opponent-id' : 'player-id';
+      result.turnVersion = acted ? 2 : 1;
+      if (acted || scenario === 'old_motion') result.lastAction = {
+        playerId:scenario === 'opponent_motion' ? 'opponent-id' : 'player-id', name:'player', action:scenario === 'check_motion' ? '체크' : '콜 10',
+        chipsAdded:scenario === 'check_motion' ? 0 : 10, eventId:2
+      };
+    }
   }
   return new Response(JSON.stringify(result), {status,headers:{'Content-Type':'application/json'}});
 };
@@ -134,7 +146,28 @@ window.addEventListener('load', async () => {
         output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,error,remained,lobby:true,staleError:document.body.textContent.includes(error)});
       } else {
         await waitFor(() => document.querySelector('[aria-label="홀덤 테이블"]'));
-        if (scenario === 'positions') {
+        if (['bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'].includes(scenario)) {
+          if (scenario !== 'old_motion') {
+            const actionButton = [...document.querySelectorAll('.action-btn')].find(b => b.textContent.trim().startsWith(scenario === 'check_motion' ? '체크' : '콜'));
+            actionButton.click();
+            await waitFor(() => acted && document.querySelector('.game-status')?.textContent.includes(scenario === 'check_motion' ? '체크' : '콜 10'));
+          }
+          if (scenario === 'bet_motion' || scenario === 'opponent_motion') await waitFor(() => document.querySelector('.bet-flight-chip'));
+          else await new Promise(resolve => setTimeout(resolve, 200));
+          const chips = document.querySelectorAll('.bet-flight-chip').length;
+          if (chips) {
+            const chip = document.querySelector('.bet-flight-chip');
+            const animation = chip.getAnimations()[0];
+            if (!animation) throw new Error('칩 애니메이션을 찾을 수 없습니다');
+            animation.pause();
+            animation.currentTime = 50;
+            const before = chip.getBoundingClientRect();
+            animation.currentTime = 500;
+            const after = chip.getBoundingClientRect();
+            const moved = Math.abs(after.x - before.x) + Math.abs(after.y - before.y) > 1;
+            output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,chips,moved});
+          } else output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,chips});
+        } else if (scenario === 'positions') {
           const own = document.querySelector('.player-hand .position-badges')?.textContent;
           const opponent = document.querySelector('[data-deal-seat="opponent-id"] .position-badges')?.textContent;
           const waiting = !!document.querySelector('[data-deal-seat="waiting-id"] .position-badges');
@@ -179,14 +212,18 @@ class InvitationPageBrowserTests(unittest.TestCase):
                 cases += [(scenario, '1000,700') for scenario in ('resume_accept', 'resume_decline', 'resume_failure', 'resume_slow')]
                 cases += [(scenario, '390,844') for scenario in ('resume_accept', 'resume_decline')]
                 cases += [('positions', '1000,700'), ('positions', '390,844')]
+                cases += [(scenario, '1000,700') for scenario in ('bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion')]
+                cases += [('bet_motion', '390,844')]
                 for scenario, window_size in cases:
                     with self.subTest(scenario=scenario, window_size=window_size):
                         invitation = 'bad' if scenario == 'invalid' else 'a' * 32
                         query = f'scenario={scenario}' if scenario.startswith('resume_') else f'invite={invitation}&scenario={scenario}'
                         url = f'http://127.0.0.1:{server.server_port}/?{query}'
-                        result = subprocess.run([CHROME, '--headless', '--no-sandbox', '--disable-gpu',
-                                                 '--disable-dev-shm-usage', '--window-size=' + window_size, '--virtual-time-budget=6000',
-                                                 '--dump-dom', url], capture_output=True, text=True, timeout=25, check=True)
+                        command = [CHROME, '--headless', '--no-sandbox', '--disable-gpu',
+                                   '--disable-dev-shm-usage', '--window-size=' + window_size, '--virtual-time-budget=6000']
+                        if scenario == 'reduced_motion':
+                            command.append('--force-prefers-reduced-motion')
+                        result = subprocess.run(command + ['--dump-dom', url], capture_output=True, text=True, timeout=25, check=True)
                         content = result.stdout.split('<pre id="browser-test-result">', 1)
                         self.assertEqual(len(content), 2, '초대 흐름의 결과를 읽지 못했습니다')
                         actual = json.loads(content[1].split('</pre>', 1)[0])
@@ -199,6 +236,10 @@ class InvitationPageBrowserTests(unittest.TestCase):
                                 expected.update(resumes=1, error='복귀할 수 없습니다.', remained=True, lobby=True, staleError=False)
                             else:
                                 expected.update(resumes=0, lobby=True, lobbyDuringCheck=False)
+                        elif scenario in ('bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'):
+                            expected.update(joins=1, table=True, chips=3 if scenario in ('bet_motion', 'opponent_motion') else 0)
+                            if scenario in ('bet_motion', 'opponent_motion'):
+                                expected['moved'] = True
                         elif scenario == 'positions':
                             expected.update(joins=1, table=True, own='BTNSB', opponent='BB', waiting=False)
                         elif scenario in ('accept', 'login'):

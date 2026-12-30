@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import AutoStartToggle from './AutoStartToggle.jsx';
 import TableChat from './TableChat.jsx';
 import PotAward from './PotAward.jsx';
+import BetChipFlight from './BetChipFlight.jsx';
 import OpeningDeal from './OpeningDeal.jsx';
 import HandResult from './HandResult.jsx';
 import ActionPanel from './ActionPanel.jsx';
@@ -134,6 +135,7 @@ export default function GameTable({ session, snapshot, notice, reconnecting, onA
           </div>
         </section>
         {snapshot.result && <PotAward key={snapshot.handNumber} results={snapshot.result.players} />}
+        <BetChipFlight action={snapshot.lastAction} handNumber={snapshot.handNumber} />
         {snapshot.phase === 'preflop' && (
           <OpeningDeal key={snapshot.handNumber} players={snapshot.players} />
         )}

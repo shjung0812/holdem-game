@@ -4,6 +4,28 @@ from backend.domain import game
 
 
 class HandEventTests(unittest.TestCase):
+    def test_public_last_action_has_actual_paid_chips_and_stable_event_id(self):
+        room = game.create_room('first', '1234')
+        room['players'].append(game.player('second'))
+        game.start_hand(room)
+        first, second = room['players']
+        game.act(room, first['id'], 'raise', 80)
+        own = game.view(room, first['id'])['lastAction']
+        other = game.view(room, second['id'])['lastAction']
+        self.assertEqual(own['chipsAdded'], 70)
+        self.assertEqual(own['eventId'], other['eventId'])
+        self.assertNotEqual(own['playerId'], other['playerId'])
+        self.assertEqual(game.view(room, first['id'])['lastAction']['eventId'], own['eventId'])
+        game.act(room, second['id'], 'call')
+        called = game.view(room, first['id'])['lastAction']
+        self.assertEqual(called['chipsAdded'], 60)
+        self.assertGreater(called['eventId'], own['eventId'])
+        actor = room['players'][room['turnIndex']]
+        game.act(room, actor['id'], 'check')
+        checked = game.view(room, first['id'])['lastAction']
+        self.assertEqual(checked['chipsAdded'], 0)
+        self.assertGreater(checked['eventId'], called['eventId'])
+
     def test_views_expose_positions_of_hand_participants_only(self):
         room = game.create_room('first', '1234')
         room['players'].extend(game.player(f'p{i}') for i in range(1, 6))

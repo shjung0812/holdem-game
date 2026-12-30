@@ -205,7 +205,8 @@ def act(room, player_id, action, amount=None, *, decision_source='participant'):
         'decision_source': decision_source,
     })
     room['history'].append({'phase': room['phase'], 'player': p['name'], 'action': label})
-    room['lastAction'] = {'playerId': p['id'], 'name': p['name'], 'action': label}
+    room['lastAction'] = {'playerId': p['id'], 'name': p['name'], 'action': label,
+                          'chipsAdded': chips_before - p['chips'], 'eventId': room['version'] + 1}
     room['message'] = f"{p['name']}님 {label}"
     room['version'] += 1
     if len(live(room)) == 1:

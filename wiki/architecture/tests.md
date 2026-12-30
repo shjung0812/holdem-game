@@ -14,7 +14,7 @@
 - **인증과 저장소 설정**: [인증 흐름](../../tests/test_auth_workflows.py)은 메모리 저장소를 사용해 가입·로그인·재설정 사례를 확인한다. [MySQL 설정](../../tests/test_mysql_config.py)은 연결 설정과 트랜잭션 처리 등을 대체 객체로 확인하고 임시 SQLite 파일로 이전 읽기 동작도 검사한다.
 - **프런트엔드 계산**: [빠른 베팅](../../tests/betting-presets.test.js)은 버튼별 금액과 허용 여부를, [초대 URL](../../tests/invitation-url.test.js)은 주소 생성과 잘못된 설정의 거절을 확인한다. 두 파일은 화면 렌더링이 아닌 JavaScript 함수 테스트다.
 - **테이블 입력**: [브라우저 입력 테스트](../../tests/test_table_hit_targets.py)는 Chrome 또는 Chromium에서 테이블 그림자가 콜 버튼의 포인터 입력을 가로채지 않는지 확인한다. 실행 파일이 없으면 건너뛴다.
-- **초대와 복귀 확인 화면**: [브라우저 테스트](../../tests/test_invitation_page_browser.py)는 빌드된 화면에서 초대 참가·거절·오류와 이전 게임 복귀·나중에·오류 흐름을 확인한다. 복귀 대상을 조회하는 동안 방 선택 화면이 표시되지 않는지도 확인한다. API는 대체 응답을 사용한다. Chrome 또는 Chromium과 `npm run build` 결과가 없으면 건너뛴다.
+- **초대·복귀와 베팅 효과**: [브라우저 테스트](../../tests/test_invitation_page_browser.py)는 빌드된 화면에서 초대·복귀 흐름과 베팅 칩 이동, 체크 및 이전 행동의 재생 방지, 동작 줄이기 설정을 확인한다. API는 대체 응답을 사용한다. Chrome 또는 Chromium과 `npm run build` 결과가 없으면 건너뛴다.
 - **MySQL 통합**: [인증 HTTP](../../tests/test_auth_http.py)는 서버와 MySQL을 사용해 인증 및 게임 접근 흐름을 확인한다. [이력 마이그레이션](../../tests/test_game_history_migration.py)은 격리된 MySQL 서버에서 스키마와 이력 저장·복구 사례를 확인한다.
 
 ## 실행 방법과 조건
