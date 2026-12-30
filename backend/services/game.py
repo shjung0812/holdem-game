@@ -429,6 +429,8 @@ async def join_room(code, name, user_id=None, *, invitation_game_id=None):
                 raise game.GameError('초대받은 방을 찾을 수 없거나 종료되었습니다.')
             code = invited['code']
         existing_room = rooms.rooms.get(code)
+        if existing_room and existing_room.get('closingReason'):
+            raise game.GameError('종료 중인 방에는 참가할 수 없습니다.')
         if existing_room and existing_room.get('historyFailed'):
             raise game.GameError('게임 이력을 저장하지 못해 방을 일시 중지했습니다.')
         if user_id and existing_room:
@@ -459,13 +461,18 @@ async def join_room(code, name, user_id=None, *, invitation_game_id=None):
             taken = {other['seatNo'] for other in room['players'] if other is not p}
             p['seatNo'] = next(seat for seat in range(1, 10) if seat not in taken)
             dealer_id = room['players'][room['dealerIndex']]['id']
+            turn_id = room['players'][room['turnIndex']]['id'] if room['turnIndex'] is not None else None
             room['players'].sort(key=lambda participant: participant['seatNo'])
             room['dealerIndex'] = next(i for i, participant in enumerate(room['players']) if participant['id'] == dealer_id)
+            if turn_id is not None:
+                room['turnIndex'] = next(i for i, participant in enumerate(room['players']) if participant['id'] == turn_id)
             try:
                 history.record_a_entry(room['gameId'], user_id, p['historyId'], p['seatNo'], history_time(), room=room)
             except Exception:
                 room['historyFailed'] = True
                 raise
+        if room['phase'] == 'showdown':
+            schedule(room)
         return {'id': p['id'], 'code': room['code']}
 
 

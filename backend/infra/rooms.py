@@ -26,9 +26,11 @@ class Rooms:
             raise GameError('방 코드를 찾을 수 없습니다.')
         if len(room['players']) >= 9:
             raise GameError('방이 가득 찼습니다. (최대 9명)')
-        if room['phase'] != 'lobby':
-            raise GameError('진행 중인 게임에는 참가할 수 없습니다.')
+        if room.get('closingReason'):
+            raise GameError('종료 중인 방에는 참가할 수 없습니다.')
         p = player(name)
+        if room['phase'] != 'lobby':
+            p.update(folded=True, waitingNextHand=True)
         room['players'].append(p)
         return room, p
 

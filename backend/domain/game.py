@@ -89,6 +89,7 @@ def start_hand(room):
         deck=new_deck(), board=[], pot=0, currentBet=0, minimumRaise=room['bigBlind'], actedPlayerIds=[], history=[], lastAction=None,
         handEvents=[], handStartedAt=time.time())
     for p in room['players']:
+        p.pop('waitingNextHand', None)
         p.update(holeCards=[], folded=not can_play(p), allIn=False, streetBet=0, handContribution=0)
         if not p['folded']:
             p['holeCards'] = [room['deck'].pop(), room['deck'].pop()]
@@ -290,16 +291,17 @@ def view(room, player_id):
 
     players = []
     for i, p in enumerate(room['players']):
+        player_result = next((r for r in room['result']['players'] if r['id'] == p['id']), None) if room['result'] else None
         shown = room['reveal'] and p['id'] in room['reveal']['shown']
         visible = p['id'] == player_id or shown or (room['phase'] == 'showdown' and not room['result']['foldWin'] and not p['folded'])
         rank = ''
         if shown and len(room['board']) >= 3:
             rank = NAMES[score_hand(p['holeCards'] + room['board'])[0]]
-        if room['result']:
-            rank = next(r['rank'] for r in room['result']['players'] if r['id'] == p['id'])
+        if player_result:
+            rank = player_result['rank']
         players.append(dict(id=public_id(p['id']), name=p['name'], chips=p['chips'], streetBet=p['streetBet'], folded=p['folded'],
             allIn=p['allIn'], isDealer=i == room['dealerIndex'], isHost=p['id'] == room['hostId'], isAI=p['ai'], rankLabel=rank,
-            won=bool(room['result'] and next(r['won'] for r in room['result']['players'] if r['id'] == p['id'])),
+            won=bool(player_result and player_result['won']), waitingNextHand=p.get('waitingNextHand', False),
             holeCards=p['holeCards'] if visible else []))
     result = dict(room['result'], players=[dict(entry, id=public_id(entry['id'])) for entry in room['result']['players']]) if room['result'] else None
     last_action = room.get('lastAction')

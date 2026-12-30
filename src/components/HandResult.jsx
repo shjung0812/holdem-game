@@ -23,9 +23,9 @@ export default function HandResult({ snapshot, me, onNext, onAutoStart }) {
     <section className="hand-result" aria-label="핸드 결과">
       <div className="result-summary" role="status">
         <small>{foldWin ? '폴드로 종료' : '쇼다운'} · 핸드 {snapshot.handNumber}</small>
-        <h2>내 결과 · {outcome(mine)}</h2>
+        <h2>내 결과 · {me.waitingNextHand ? '다음 핸드 대기' : mine ? outcome(mine) : '관전'}</h2>
         {snapshot.lastAction && <p>최근 행동 · {snapshot.lastAction.playerId === me.id ? '나' : `${snapshot.lastAction.name}님`} {snapshot.lastAction.action}</p>}
-        <p>{mine.rank && mine.rank + ' · '}이번 핸드 손익 {mine.net > 0 ? '+' : ''}{mine.net.toLocaleString('ko-KR')}칩</p>
+        {mine && <p>{mine.rank && mine.rank + ' · '}이번 핸드 손익 {mine.net > 0 ? '+' : ''}{mine.net.toLocaleString('ko-KR')}칩</p>}
       </div>
       <ul aria-label="팟 획득 내역">
         {players.filter(player => player.won).map(player => (

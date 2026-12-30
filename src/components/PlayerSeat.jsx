@@ -2,7 +2,7 @@ import ChipBank from './ChipBank.jsx';
 import PlayingCard from './PlayingCard.jsx';
 
 export default function PlayerSeat({ player, index, isTurn, turnChanged, phase, maxStack, actionCue }) {
-  const status = player.folded ? 'FOLDED' : player.allIn ? 'ALL IN' : '';
+  const status = player.waitingNextHand ? '다음 핸드 대기' : player.folded ? 'FOLDED' : player.allIn ? 'ALL IN' : '';
   const actionLabel = actionCue?.split(' (')[0];
   const actionType = actionLabel?.startsWith('폴드') ? 'fold'
     : actionLabel?.startsWith('체크') ? 'check'

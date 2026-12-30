@@ -14,11 +14,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.salon .hand-action-slot .betting-actions .action-btn:focus-visible {
+  outline: 2px solid #fff0ba;
+  outline-offset: 2px;
+}
 .salon .hand-action-slot .betting-actions .action-btn:disabled {
   opacity: .38;
   cursor: not-allowed;
   filter: grayscale(.65);
   transform: none;
+  border-color: #41564a;
 }
 .salon .hand-action-slot .betting-actions .betting-help {
   grid-column: 1 / -1;

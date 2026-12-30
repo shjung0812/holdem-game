@@ -13,7 +13,7 @@ export default function PlayerHand({ player, handNumber, isTurn }) {
               <PlayingCard card={card} key={card.rank + card.suit} />
             ))}
           </div>
-        ) : <p className="hand-waiting">카드 대기 중</p>}
+        ) : <p className="hand-waiting">{player.waitingNextHand ? '다음 핸드부터 참가합니다' : '카드 대기 중'}</p>}
       </div>
       <div className="player-balance">
         <div className="hero-name">{player.name}</div>
@@ -25,7 +25,7 @@ export default function PlayerHand({ player, handNumber, isTurn }) {
           {player.streetBet > 0 && <ChipBank amount={player.streetBet} kind="bet-chips" />}
           <span>베팅 <strong>{player.streetBet.toLocaleString('ko-KR')}</strong></span>
         </div>
-        <div className="hero-status">{player.folded ? '폴드' : player.allIn ? '올인' : ''}</div>
+        <div className="hero-status">{player.waitingNextHand ? '다음 핸드 대기' : player.folded ? '폴드' : player.allIn ? '올인' : ''}</div>
       </div>
     </section>
   );

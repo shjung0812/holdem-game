@@ -279,6 +279,47 @@ class GameHistoryMigrationTests(unittest.TestCase):
 
         asyncio.run(run_flow())
 
+    def test_midgame_join_saves_waiting_seat_and_snapshot(self):
+        @contextmanager
+        def connect_to_test():
+            db = pymysql.connect(unix_socket=SOCKET, user='root', database=self.database,
+                                 cursorclass=pymysql.cursors.DictCursor, autocommit=False)
+            try:
+                yield db
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+            finally:
+                db.close()
+
+        with self.db.cursor() as cursor:
+            for user_id, email in [('0' * 32, 'midgame-host@example.test'), ('f' * 32, 'midgame-guest@example.test')]:
+                cursor.execute('INSERT INTO river_auth_users (id,email,nickname,password_hash) VALUES (%s,%s,%s,%s)',
+                               (user_id, email, 'player', 'hash'))
+
+        async def run_flow():
+            with patch.object(history, 'connect', connect_to_test), patch.dict(os.environ, {'RIVER_HISTORY_ENABLED': '1'}), \
+                 patch.object(game_service, 'schedule'), patch.object(game_service, 'schedule_chat'):
+                host = await game_service.create_room('host', True, '0' * 32)
+                try:
+                    room = rooms.rooms[host['code']]
+                    await game_service.take_action(host['code'], host['id'], 'start', None, 0, user_id='0' * 32)
+                    guest = await game_service.join_room(None, 'guest', 'f' * 32, invitation_game_id=room['gameId'])
+                    participant = next(p for p in room['players'] if p['id'] == guest['id'])
+                    self.assertTrue(participant['waitingNextHand'])
+                    self.assertEqual(history.last_a_entry('f' * 32)['game_id'], room['gameId'])
+                    restored = next(r for r in history.load_active_snapshots() if r['gameId'] == room['gameId'])
+                    self.assertTrue(next(p for p in restored['players'] if p['id'] == guest['id'])['waitingNextHand'])
+                    with connect_to_test() as db, db.cursor() as cursor:
+                        cursor.execute('SELECT COUNT(*) AS n FROM river_hand_participants WHERE hand_id=%s AND participant_id=%s',
+                                       (room['historyHandId'], participant['historyId']))
+                        self.assertEqual(cursor.fetchone()['n'], 0)
+                finally:
+                    rooms.rooms.pop(host['code'], None)
+
+        asyncio.run(run_flow())
+
     def test_restart_restores_cards_chips_and_turn(self):
         @contextmanager
         def connect_to_test():

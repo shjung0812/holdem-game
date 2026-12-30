@@ -195,8 +195,8 @@ def record_a_entry(game_id, user_id, participant_id, seat_no, joined_at, room=No
             if participant['participant_id'] != participant_id or participant['seat_no'] != seat_no:
                 raise HistoryError('기존 참가자의 좌석이 일치하지 않습니다.')
         else:
-            if game['status'] != 'lobby' or game['closing_reason']:
-                raise HistoryError('진행 중인 게임에는 새로 참가할 수 없습니다.')
+            if game['closing_reason']:
+                raise HistoryError('종료 중인 게임에는 새로 참가할 수 없습니다.')
             cursor.execute('''INSERT INTO river_game_participants
                               (participant_id,game_id,user_id,seat_no,joined_at)
                               VALUES (%s,%s,%s,%s,%s)''',

@@ -67,7 +67,6 @@
 .salon .control-row { min-height: 0; justify-content: center; }
 .salon .control-row:empty { display: none; }
 .salon .action-btn, .salon .start { min-height: 46px; border-radius: 8px; font-size: 14px; }
-.salon .actions > .action-btn:first-child { background: #563444; border-color: #996571; }
 .salon .action-btn.accent, .salon .start { background: #e4c68b; border-color: #efdaaa; color: #302518; }
 @media (max-width: 760px) {
   .salon { padding-inline: 10px; }
@@ -212,6 +211,7 @@
 .salon .game-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); gap: 18px; align-items: stretch; padding: 12px 0; }
 .salon .game-main { min-width: 0; }
 .salon .table-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 0 4px; }
+.salon .table-shadow { pointer-events: none; }
 .salon .felt { flex: 0 0 auto; width: 96%; height: clamp(280px, 40vh, 410px); height: clamp(280px, 40svh, 410px); }
 .salon .table-center { top: 50%; }
 .salon .center-note { top: 78%; }
