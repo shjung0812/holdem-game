@@ -4,6 +4,26 @@ from backend.domain import game
 
 
 class HandEventTests(unittest.TestCase):
+    def test_fold_events_survive_later_actions_without_revealing_hidden_cards(self):
+        room = game.create_room('first', '1234')
+        room['players'].extend([game.player('second'), game.player('third')])
+        game.start_hand(room)
+        actor = room['players'][room['turnIndex']]
+        game.act(room, actor['id'], 'fold')
+        observer = next(p for p in room['players'] if p['id'] != actor['id'])
+        before = game.view(room, observer['id'])
+        self.assertEqual(len(before['foldEvents']), 1)
+        event = before['foldEvents'][0]
+        self.assertNotEqual(event['playerId'], actor['id'])
+        self.assertEqual(set(event), {'id', 'playerId', 'occurredAt'})
+        self.assertEqual(game.view(room, actor['id'])['foldEvents'][0]['playerId'], actor['id'])
+        self.assertTrue(all(p['holeCards'] == [] for p in before['players'] if p['id'] != observer['id']))
+        next_actor = room['players'][room['turnIndex']]
+        game.act(room, next_actor['id'], 'call')
+        self.assertEqual(game.view(room, observer['id'])['foldEvents'], before['foldEvents'])
+        game.start_hand(room)
+        self.assertEqual(game.view(room, observer['id'])['foldEvents'], [])
+
     def test_public_pot_payments_preserve_each_contribution_and_recover_missing_history(self):
         room = game.create_room('first', '1234')
         room['players'].append(game.player('second'))

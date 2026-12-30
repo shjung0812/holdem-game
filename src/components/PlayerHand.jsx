@@ -9,7 +9,7 @@ export default function PlayerHand({ player, handNumber, isTurn }) {
       <div>
         <h2>내 패 {player.isDealer && <small>딜러</small>} <PositionBadges positions={player.positionNames} /></h2>
         {player.holeCards.length ? (
-          <div className="pocket-cards" key={handNumber}>
+          <div className={`pocket-cards${player.folded ? ' folded-cards' : ''}`} key={handNumber}>
             {player.holeCards.map(card => (
               <PlayingCard card={card} key={card.rank + card.suit} />
             ))}

@@ -181,6 +181,25 @@ window.fetch = async (url, options) => {
     result.turnPlayerId = 'player-id';
     result.turnVersion = 1;
   }
+  if (path === '/api/state' && scenario.startsWith('fold_')) {
+    result.phase = 'preflop'; result.handNumber = 1;
+    result.players[0].holeCards = [{rank:'A',suit:'♠'}, {rank:'K',suit:'♠'}];
+    result.players[0].positionNames = ['BTN'];
+    result.players.push({id:'opponent-id',name:'opponent',chips:980,streetBet:20,folded:false,allIn:false,
+      isDealer:false,isHost:false,isAI:false,rankLabel:'',won:false,holeCards:[],positionNames:['BB']});
+    result.players.push({id:'third-id',name:'third',chips:980,streetBet:20,folded:false,allIn:false,
+      isDealer:false,isHost:false,isAI:false,rankLabel:'',won:false,holeCards:[],positionNames:['SB']});
+    result.foldEvents = [];
+    if (acted || scenario === 'fold_existing') {
+      const id = scenario === 'fold_own' ? 'player-id' : 'opponent-id';
+      result.players.find(p => p.id === id).folded = true;
+      result.foldEvents.push({id:3,playerId:id,occurredAt:scenario === 'fold_stale' ? dealStarted - 20 : dealStarted});
+      if (scenario === 'fold_batch') {
+        result.players[2].folded = true;
+        result.foldEvents.push({id:4,playerId:'third-id',occurredAt:dealStarted});
+      }
+    }
+  }
   if (path === '/api/state' && ['positions', 'bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'].includes(scenario)) {
     result.phase = 'preflop';
     result.handNumber = 1;
@@ -444,6 +463,31 @@ window.addEventListener('load', async () => {
           document.querySelector('.hand-guide-close').click();
           await waitFor(() => !document.querySelector('.hand-guide'));
           output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,navReadable,hasProbabilityColumn,hasRanking:list.includes('스트레이트 플러시'),updated,retried,staleIgnored,disabledNoWorker:scenario!=='guide_off'||probabilityAttempts===0,noProbabilityRequests:probabilityNetworkCalls===0,closed:!document.querySelector('.hand-guide')});
+        } else if (scenario.startsWith('fold_')) {
+          await waitFor(() => document.querySelector('[data-deal-seat="opponent-id"] .seat-cards .card') || scenario === 'fold_existing');
+          if (scenario !== 'fold_existing') acted = true;
+          const skipped = ['fold_existing','fold_reduced','fold_stale'].includes(scenario);
+          if (skipped) await waitFor(() => document.querySelectorAll('[data-burn-pile] .burn-pile-card').length === 2);
+          else await waitFor(() => document.querySelectorAll('.fold-flight-card').length >= 2);
+          const cards = [...document.querySelectorAll('.fold-flight-card')];
+          const before = document.querySelectorAll('[data-burn-pile] .burn-pile-card').length;
+          let motion = true, hidden = true, aligned = true;
+          if (cards.length) {
+            const frames = cards[0].getAnimations()[0].effect.getKeyframes();
+            motion = frames.length === 3 && frames[0].transform !== frames[2].transform && frames[2].transform.includes('rotate(');
+            hidden = cards.every(card => card.classList.contains('pitch-back') && !card.textContent && getComputedStyle(card).visibility === 'visible');
+            const end = frames.at(-1).transform.match(/^translate\(([-\d.]+)px,\s*([-\d.]+)px\)/)?.slice(1).map(Number);
+            const layer = document.querySelector('.fold-flight-layer').getBoundingClientRect();
+            const pile = document.querySelector('[data-burn-pile]').getBoundingClientRect();
+            aligned = !!end && Math.abs(end[0] - (pile.left + pile.width / 2 - layer.left) + 3) < 1 && Math.abs(end[1] - (pile.top + pile.height / 2 - layer.top)) < 1;
+          }
+          if (scenario === 'fold_resize') window.dispatchEvent(new Event('resize'));
+          await waitFor(() => document.querySelectorAll('.fold-flight-card').length === 0 && document.querySelectorAll('[data-burn-pile] .burn-pile-card').length === (scenario === 'fold_batch' ? 4 : 2));
+          const after = document.querySelectorAll('[data-burn-pile] .burn-pile-card').length;
+          const seat = document.querySelector(`[data-deal-seat="${scenario === 'fold_own' ? 'player-id' : 'opponent-id'}"]`);
+          const source = seat.querySelector('.folded-cards');
+          const sourceHidden = !!source && getComputedStyle(source).visibility === 'hidden';
+          output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,flights:cards.length,before,after,motion,hidden,sourceHidden,aligned});
         } else if (['bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'].includes(scenario)) {
           if (scenario !== 'old_motion') {
             const actionButton = [...document.querySelectorAll('.action-btn')].find(b => b.textContent.trim().startsWith(scenario === 'check_motion' ? '체크' : '콜'));
@@ -515,6 +559,7 @@ class InvitationPageBrowserTests(unittest.TestCase):
                 cases += [(scenario, size) for scenario in ('station_empty', 'station_complete', 'station_live') for size in ('1000,700', '390,844')]
                 cases += [(scenario, size) for scenario in ('station_layout_2', 'station_layout_3', 'station_layout_9') for size in ('1000,700', '390,844')]
                 cases += [(scenario, size) for scenario in ('sponsor_0', 'sponsor_3', 'sponsor_4', 'sponsor_5', 'sponsor_missing', 'sponsor_square') for size in ('1000,700', '390,844')]
+                cases += [(scenario, size) for scenario in ('fold_opponent', 'fold_own', 'fold_batch', 'fold_existing', 'fold_reduced', 'fold_resize', 'fold_stale') for size in ('1000,700', '390,844')]
                 cases += [(scenario, '1000,700') for scenario in ('bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion')]
                 cases += [('bet_motion', '390,844'), ('timeout_return', '1000,700')]
                 cases += [(scenario, size) for scenario in ('guide_on', 'guide_off') for size in ('1000,700', '390,844')]
@@ -528,7 +573,7 @@ class InvitationPageBrowserTests(unittest.TestCase):
                         url = f'http://127.0.0.1:{server.server_port}/?{query}'
                         command = [CHROME, '--headless', '--no-sandbox', '--disable-gpu',
                                    '--disable-dev-shm-usage', '--window-size=' + window_size, '--virtual-time-budget=6000']
-                        if scenario in ('reduced_motion', 'deal_reduced', 'board_reduced'):
+                        if scenario in ('reduced_motion', 'deal_reduced', 'board_reduced', 'fold_reduced'):
                             command.append('--force-prefers-reduced-motion')
                         result = subprocess.run(command + ['--dump-dom', url], capture_output=True, text=True, timeout=25, check=True)
                         content = result.stdout.split('<pre id="browser-test-result">', 1)
@@ -570,6 +615,11 @@ class InvitationPageBrowserTests(unittest.TestCase):
                             expected.update(joins=1, table=True, hand=not skipped, order=order, handAnimated=not skipped, aligned=True, resumed=True)
                         elif scenario in ('guide_on', 'guide_off', 'guide_retry', 'guide_stale'):
                             expected.update(joins=1, table=True, navReadable=True, hasProbabilityColumn=scenario != 'guide_off', hasRanking=True, updated=scenario in ('guide_on','guide_stale'), retried=scenario == 'guide_retry', staleIgnored=scenario == 'guide_stale', disabledNoWorker=True, noProbabilityRequests=True, closed=True)
+                        elif scenario.startswith('fold_'):
+                            skipped = scenario in ('fold_existing', 'fold_reduced', 'fold_stale')
+                            expected.update(joins=1, table=True, flights=0 if skipped else 4 if scenario == 'fold_batch' else 2,
+                                            before=2 if skipped else 0, after=4 if scenario == 'fold_batch' else 2,
+                                            motion=True, hidden=True, sourceHidden=True, aligned=True)
                         elif scenario in ('bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'):
                             expected.update(joins=1, table=True, chips=1 if scenario in ('bet_motion', 'opponent_motion') else 0)
                             if scenario in ('bet_motion', 'opponent_motion'):

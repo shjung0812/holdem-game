@@ -327,7 +327,10 @@ def view(room, player_id):
     # Older restored games may have no complete event history.
     if sum(payments) != room['pot']:
         payments = [room['pot']] if room['pot'] else []
-    return dict(code=room['code'], gameId=room['gameId'], phase=room['phase'], handNumber=room['handNumber'], board=room['board'], pot=room['pot'], potPayments=payments,
+    fold_events = [dict(id=event['sequence_no'], playerId=public_id(event['participant_id']), occurredAt=event['occurred_at'])
+                   for event in room.get('handEvents', []) if event['event_type'] == 'action'
+                   and event.get('participant_id') and event['payload'].get('action') == 'fold']
+    return dict(code=room['code'], gameId=room['gameId'], phase=room['phase'], handNumber=room['handNumber'], board=room['board'], pot=room['pot'], potPayments=payments, foldEvents=fold_events,
         currentBet=room['currentBet'], minimumRaise=room['minimumRaise'], turnPlayerId=public_id(room['players'][room['turnIndex']]['id']) if room['turnIndex'] is not None else None,
         players=players, result=result, showHandProbabilities=room.get('showHandProbabilities', False), nextHandSeconds=max(0, int(room['nextHandAt']-time.time()+.999)) if room['nextHandAt'] else None,
         message=room['message'], smallBlind=room['smallBlind'], bigBlind=room['bigBlind'], chat=room['messages'][-40:], aiThinking=room['aiThinking'],

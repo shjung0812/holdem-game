@@ -38,7 +38,7 @@
 /* Burned cards sit just left of the community cards; the deck stays at the dealer. */
 .board-area { position: relative; }
 .board-area .dealer-burn-pile { position: absolute; top: 50%; left: auto; right: calc(100% + 16px); width: 25px; aspect-ratio: 5 / 7; transform: translateY(-50%); pointer-events: none; }
-.board-area .burn-pile-card { position: absolute; inset: 0; width: 100%; opacity: 1; transform: translate(calc(var(--burn-index) * 3px), calc(var(--burn-index) * -1px)) rotate(calc(-22deg + var(--burn-index) * 8deg)); box-shadow: 0 2px 5px #100b1490; }
+.board-area .burn-pile-card { position: absolute; inset: 0; width: 100%; opacity: 1; transform: translate(var(--spread-x), var(--spread-y)) rotate(var(--spread-angle)); box-shadow: 0 2px 5px #100b1490; }
 .board-area .pot-pile { position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); pointer-events: none; }
 .board-area .pot-pile .chip-bank { margin: 0; }
 .board-area .chip-stack-count { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); color: #fff; font: 700 9px/1 sans-serif; text-shadow: 0 1px 3px #000; white-space: nowrap; }

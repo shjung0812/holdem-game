@@ -3,6 +3,7 @@ import AutoStartToggle from './AutoStartToggle.jsx';
 import TableChat from './TableChat.jsx';
 import PotAward from './PotAward.jsx';
 import BetChipFlight from './BetChipFlight.jsx';
+import { useFoldCards } from '../animations/fold/useFoldCards.js';
 import OpeningDeal from './OpeningDeal.jsx';
 import BoardDeal from './BoardDeal.jsx';
 import DealerStation, { BurnPile } from './DealerStation.jsx';
@@ -48,6 +49,8 @@ export default function GameTable({ session, snapshot, notice, reconnecting, onA
   const currentPlayer = snapshot.players.find(player => player.id === snapshot.turnPlayerId);
   const turnChanged = snapshot.turnPlayerId !== previousTurn;
 
+  const foldEvents = snapshot.foldEvents ?? [];
+  const { overlay: foldOverlay, pendingCount } = useFoldCards(snapshot.handNumber, foldEvents, snapshot.serverTime);
   const serverNow = snapshot.serverTime + (Date.now() - snapshot.receivedAt) / 1000;
   const waitingForTurn = Boolean(snapshot.turnPlayerId && snapshot.turnReadyAt && serverNow < snapshot.turnReadyAt);
   const turnActive = Boolean(!reconnecting && snapshot.turnPlayerId && (!snapshot.turnReadyAt || serverNow >= snapshot.turnReadyAt));
@@ -123,7 +126,7 @@ export default function GameTable({ session, snapshot, notice, reconnecting, onA
           <div className="table-center">
           <SponsorMark sponsor={tableSponsor} />
           <div className="board-area">
-          <BurnPile boardLength={snapshot.board.length} burnedCardCount={snapshot.burnedCardCount} serverNow={serverNow} boardDealStartedAt={snapshot.boardDealStartedAt} />
+          <BurnPile boardLength={snapshot.board.length} burnedCardCount={snapshot.burnedCardCount} serverNow={serverNow} boardDealStartedAt={snapshot.boardDealStartedAt} foldedCardCount={Math.max(0, foldEvents.length * 2 - pendingCount * 2)} />
           <div className="board">
             {Array.from({ length: 5 }, (_, index) => (
               <PlayingCard card={snapshot.board[index]} className="is-new" key={snapshot.board[index] ? `${snapshot.handNumber}-${snapshot.board[index].rank}${snapshot.board[index].suit}` : `empty-${index}`} />
@@ -144,6 +147,7 @@ export default function GameTable({ session, snapshot, notice, reconnecting, onA
                 phase={snapshot.phase}
                 player={player}
                 actionCue={actionCue?.playerId === player.id ? actionCue.text : null}
+                foldedWithCards={foldEvents.some(event => event.playerId === player.id)}
                 turnChanged={turnChanged && player.id === snapshot.turnPlayerId}
               />
             ))}
@@ -157,6 +161,7 @@ export default function GameTable({ session, snapshot, notice, reconnecting, onA
         </section>
         {snapshot.result && <PotAward key={snapshot.handNumber} results={snapshot.result.players} />}
         <BetChipFlight action={snapshot.lastAction} handNumber={snapshot.handNumber} />
+        <div className="fold-flight-layer" ref={foldOverlay} aria-hidden="true" />
         {(snapshot.phase === 'preflop' || (snapshot.phase === 'revealing' && serverNow < snapshot.dealEndsAt)) && (
           <OpeningDeal key={snapshot.handNumber} players={snapshot.players} dealStartedAt={snapshot.dealStartedAt}
             dealEndsAt={snapshot.dealEndsAt} serverTime={snapshot.serverTime} receivedAt={snapshot.receivedAt} />

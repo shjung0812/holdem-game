@@ -25,7 +25,7 @@
 | POST `/api/games/join-invitation` | `{"gameId":"게임 고유 ID"}`와 로그인 세션 | 200 `{"id":"...","code":"1234"}` | 401 비로그인, 400 종료·없는 방·정원 초과, 422 게임 ID 형식 오류 |
 | POST `/api/ai/invite` | `{"code":"1234","id":"호스트 세션 ID"}` | 200 `{"ok":true}` | 400 호스트가 아님·대기실 아님·AI 중복·정원 초과, 404 세션 없음, 422 형식 오류 |
 | POST `/api/settings/auto-start` | `{"code":"1234","id":"호스트 세션 ID","enabled":false}` | 200 `{"ok":true,"autoStart":false}` | 400 호스트가 아님, 404 세션 없음, 422 형식 오류 |
-| GET `/api/state` | 쿼리 `code`, `id` | 200 게임 상태와 초대용 `gameId`, 공개 패, 방별 `showHandProbabilities`, 참가자별 현재 핸드 `positionNames` 배열, `potPayments`, `lastAction`, `autoStart`, `turnVersion`, 서버 시각·차례 시각, `chat`, `aiThinking` | 404 세션 없음, 422 필수값 누락 |
+| GET `/api/state` | 쿼리 `code`, `id` | 200 게임 상태와 초대용 `gameId`, 공개 패, 방별 `showHandProbabilities`, 참가자별 현재 핸드 `positionNames` 배열, `potPayments`, `foldEvents`, `lastAction`, `autoStart`, `turnVersion`, 서버 시각·차례 시각, `chat`, `aiThinking` | 404 세션 없음, 422 필수값 누락 |
 | POST `/api/action` | `{"code":"1234","id":"...","action":"call","handNumber":1,"turnVersion":1}`. 레이즈는 `amount`로 라운드 총액 지정 | 200 `{"ok":true}` | 400 차례·행동·금액 오류, 전환 대기 또는 오래된 핸드·차례, 404 세션 없음, 422 형식 오류 |
 | POST `/api/chat` | `{"code":"1234","id":"...","text":"안녕하세요"}` (최대 240자) | 200 `{"ok":true}` | 400 빈 메시지, 404 세션 없음, 422 형식 오류 |
 
@@ -34,6 +34,7 @@
 - **공용 카드 딜링 시각**: `boardDealStartedAt`과 `boardDealEndsAt`은 가장 최근 공용 카드 공개 연출의 시작·종료를 나타내는 서버 기준 유닉스 초이며, 정보가 없으면 `null`이다. `burnedCardCount`로 버린 카드의 장수만 알리고 카드 내용은 상태 응답에 포함하지 않는다.
 
 - **팟의 납입액**: `potPayments`는 현재 핸드의 블라인드와 행동별 실제 납입액 배열이며 합계는 `pot`과 같다. 과거 복구 상태에 핸드 사건이 없거나 불완전하면 팟 전체를 한 납입액으로 제공한다. 개별 칩의 실제 재고는 제공하지 않는다.
+- **다이 사건**: `foldEvents`는 현재 핸드의 다이 사건별 번호 `id`, 요청자 기준 참가자 ID `playerId`, 발생 시각 `occurredAt`을 순서대로 담는다. 사건 번호는 현재 핸드에서만 고유하다. 개인 카드 내용은 포함하지 않으며 새 핸드에 초기화한다.
 - **최근 행동**: `lastAction`에는 `playerId`, `name`, `action`, 행동 식별용 `eventId`, 이번 행동으로 추가한 칩 `chipsAdded`가 포함된다. 체크·폴드는 `chipsAdded`가 0이다. 상태를 다시 조회해도 같은 행동의 `eventId`는 유지된다.
 
 - **행동 종류**: `start`, `fold`, `check`, `call`, `raise`, `allin`. 시작은 호스트만 가능하다.
