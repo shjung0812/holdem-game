@@ -32,6 +32,7 @@
 | 핸드 기록 · 블라인드와 행동 | 스몰·빅블라인드와 레이즈·폴드 등을 순서대로 기록하고, 실제로 추가한 칩과 행동 전 팟을 확인한다. 잔액이 블라인드보다 적은 경우에는 낼 수 있는 칩만 내고 올인으로 기록하는지도 확인한다. | [핸드 사건](../../tests/test_hand_events.py) |
 | 핸드 기록 · 카드 공개와 정산 | 두 사람이 참가한 폴드·올인 사례에서 카드 공개 순서와 정산 기록의 금액을 확인한다. 참가자별 납입 금액, 확인하는 기록과 확인하지 않는 범위는 [카드 공개와 정산 테스트의 구체적 사례](#카드-공개와-정산-테스트의-구체적-사례)에 정리한다. | [핸드 사건](../../tests/test_hand_events.py) |
 | 핸드 기록 · 최근 행동 | 레이즈·콜·체크 때 실제 추가한 칩을 화면에 전달하고, 새 행동마다 사건 번호가 바뀌는지 확인한다. | [핸드 사건](../../tests/test_hand_events.py) |
+| 상대 행동 표시 | 모의 게임 상태에서 상대의 체크와 레이즈 40을 각각 전달하고, 데스크톱과 모바일 크기의 브라우저에서 상대 이름 아래 배지의 문구와 표시 여부를 확인한다. 이 검사는 실제 서버와 휴대전화 기기의 전체 대전은 포함하지 않는다. | [브라우저 화면](../../tests/test_invitation_page_browser.py) |
 | 번 카드와 공용 카드 | 고정 덱으로 일반 진행과 올인 후 공개에서 플랍·턴·리버 직전의 번 카드와 공용 카드 순서를 확인한다. 번 카드가 화면 상태에 포함되지 않는지와 브라우저의 버리기·공개 연출도 확인한다. | [서버 배분](../../tests/test_deal_flow.py), [브라우저 화면](../../tests/test_invitation_page_browser.py) |
 | 팟의 납입 칩 | 블라인드와 행동별 납입액이 화면 상태에 유지되고 기록이 없는 복구에서는 팟 합계로 대체되는지 확인한다. 납입액을 따로 액면가로 나누므로 10칩 두 번이 10칩 두 개로 남는지 확인한다. | [핸드 사건](../../tests/test_hand_events.py), [액면가](../../tests/chip-denominations.test.js), [브라우저 화면](../../tests/test_invitation_page_browser.py) |
 | 테이블 스폰서와 빈 카드 자리 | 스폰서 이름과 이미지 설정의 교체·숨김·텍스트 대체, 이미지 로드 실패, 정사각형 로고의 비율 유지, 배경이 투명하고 테스트 안내 문구가 표시되지 않는지, 빌드 이미지의 서버 제공을 확인한다. 공용 카드가 0·3·4·5장일 때 빈 자리가 숨겨지고 스폰서가 카드·팟·상대 자리와 겹치지 않는지도 확인한다. | [스폰서 설정](../../tests/sponsor.test.js), [정적 이미지 HTTP](../../tests/test_midgame_join_http.py), [브라우저 화면](../../tests/test_invitation_page_browser.py) |
@@ -133,7 +134,7 @@
 | 대상 | 준비 조건 | 조건이 없을 때 |
 | --- | --- | --- |
 | [테이블 입력](../../tests/test_table_hit_targets.py) | Chrome 또는 Chromium 실행 파일 | 건너뜀 |
-| [초대·복귀 화면](../../tests/test_invitation_page_browser.py) | Chrome 또는 Chromium 실행 파일과 `npm run build` 결과 | 건너뜀 |
+| [초대·복귀와 테이블 화면](../../tests/test_invitation_page_browser.py) | Chrome 또는 Chromium 실행 파일과 `npm run build` 결과 | 건너뜀 |
 | [인증 HTTP](../../tests/test_auth_http.py) | `MYSQL_TEST_DATABASE`와 MySQL 연결 설정. 테스트 계정을 생성하고 정리할 수 있는 격리된 DB | 건너뜀 |
 | [이력 마이그레이션](../../tests/test_game_history_migration.py) | `MYSQL_SCHEMA_TEST_SOCKET`으로 접속할 격리된 MySQL 서버. root로 임시 데이터베이스를 생성·삭제할 수 있는 권한 | 건너뜀 |
 | [A 모드 MySQL 복구](../../tests/test_mode_a_mysql_rollback.py) | MySQL 연결 설정과 `RIVER_MYSQL_ROLLBACK_TEST=1` | 건너뜀 |

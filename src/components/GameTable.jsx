@@ -71,7 +71,7 @@ export default function GameTable({ session, snapshot, notice, reconnecting, onA
     setActionCue({ playerId: action.playerId, text: action.action });
     const timer = window.setTimeout(() => setActionCue(null), 3000);
     return () => window.clearTimeout(timer);
-  }, [session.id, snapshot.handNumber, snapshot.turnVersion, snapshot.lastAction?.playerId, snapshot.lastAction?.action]);
+  }, [session.id, snapshot.handNumber, snapshot.lastAction?.eventId, snapshot.lastAction?.playerId, snapshot.lastAction?.action]);
   useEffect(() => {
     if (!copied) return undefined;
     const timer = window.setTimeout(() => setCopied(false), 1800);

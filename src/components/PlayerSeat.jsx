@@ -5,6 +5,9 @@ import PositionBadges from './PositionBadges.jsx';
 export default function PlayerSeat({ player, index, isTurn, turnChanged, phase, actionCue, foldedWithCards }) {
   const status = player.waitingNextHand ? '다음 핸드 대기' : player.folded ? '폴드' : player.allIn ? '올인' : '';
   const actionLabel = actionCue?.split(' (')[0];
+  const actionType = actionLabel?.startsWith('폴드') ? 'fold'
+    : actionLabel?.startsWith('체크') ? 'check'
+      : actionLabel?.startsWith('콜') ? 'call' : 'raise';
   const cards = player.holeCards.length
     ? player.holeCards.map(card => <PlayingCard card={card} className={phase === 'revealing' ? 'show-card' : ''} key={`${card.rank}${card.suit}`} />)
     : (!player.folded || foldedWithCards) && phase !== 'lobby'
@@ -17,7 +20,8 @@ export default function PlayerSeat({ player, index, isTurn, turnChanged, phase, 
         <span className="seat-name" title={player.name}>{player.name}</span>
         <PositionBadges positions={player.positionNames} />
       </div>
-      {(actionLabel || player.rankLabel || status) && <span className="seat-state">{actionLabel || player.rankLabel || status}</span>}
+      {actionLabel ? <span className={`opponent-action cue-${actionType}`}>{actionLabel}</span>
+        : (player.rankLabel || status) && <span className="seat-state">{player.rankLabel || status}</span>}
     </div>
     <div data-deal-seat={player.id} className={`seat pos-${index} ${player.won ? 'pot-winner' : ''} ${isTurn ? 'is-turn' : ''} ${turnChanged ? 'turn-arrive' : ''}`}>
       <div className={`seat-cards${player.folded && foldedWithCards ? ' folded-cards' : ''}`}>{cards}</div>

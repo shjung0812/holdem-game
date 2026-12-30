@@ -75,6 +75,22 @@
 .salon .seat-identity.is-turn .seat-name,
 .salon .seat-identity.is-winner .seat-name { color: #ffe08c; text-decoration: underline; text-underline-offset: 3px; }
 .salon .seat-state { display: block; color: #f0ce90; font-size: 10px; white-space: nowrap; }
+.salon .opponent-action {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 3px 8px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: #20212bf2;
+  color: #ffd77e;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.salon .opponent-action.cue-check { color: #a9def4; }
+.salon .opponent-action.cue-call { color: #aee9bf; }
+.salon .opponent-action.cue-fold { color: #ffa6b0; }
 .salon .felt .pos-2, .salon .felt .pos-3, .salon .felt .pos-4 { top: 6%; transform: translateX(-50%); }
 .salon .felt .pos-2 { left: 26%; right: auto; }
 .salon .felt .pos-3 { left: 50%; right: auto; }

@@ -200,7 +200,7 @@ window.fetch = async (url, options) => {
       }
     }
   }
-  if (path === '/api/state' && ['positions', 'bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'].includes(scenario)) {
+  if (path === '/api/state' && ['positions', 'bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion', 'opponent_check', 'opponent_raise'].includes(scenario)) {
     result.phase = 'preflop';
     result.handNumber = 1;
     result.players[0].positionNames = ['BTN', 'SB'];
@@ -214,8 +214,8 @@ window.fetch = async (url, options) => {
       result.turnPlayerId = acted ? 'opponent-id' : 'player-id';
       result.turnVersion = acted ? 2 : 1;
       if (acted || scenario === 'old_motion') result.lastAction = {
-        playerId:scenario === 'opponent_motion' ? 'opponent-id' : 'player-id', name:'player', action:scenario === 'check_motion' ? '체크' : '콜 10',
-        chipsAdded:scenario === 'check_motion' ? 0 : 10, eventId:2
+        playerId:scenario.startsWith('opponent_') ? 'opponent-id' : 'player-id', name:'player', action:scenario === 'opponent_check' || scenario === 'check_motion' ? '체크' : scenario === 'opponent_raise' ? '레이즈 40' : '콜 10',
+        chipsAdded:scenario === 'opponent_check' || scenario === 'check_motion' ? 0 : 10, eventId:2
       };
     }
   }
@@ -488,6 +488,14 @@ window.addEventListener('load', async () => {
           const source = seat.querySelector('.folded-cards');
           const sourceHidden = !!source && getComputedStyle(source).visibility === 'hidden';
           output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,flights:cards.length,before,after,motion,hidden,sourceHidden,aligned});
+        } else if (scenario === 'opponent_check' || scenario === 'opponent_raise') {
+          document.querySelector('.action-btn:not([disabled])').click();
+          await waitFor(() => document.querySelector('[data-player-info="opponent-id"] .opponent-action'));
+          const badge = document.querySelector('[data-player-info="opponent-id"] .opponent-action');
+          const style = getComputedStyle(badge);
+          const text = badge.textContent;
+          const visible = badge.getBoundingClientRect().width > 0 && style.visibility === 'visible' && style.display !== 'none';
+          output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,text,visible});
         } else if (['bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'].includes(scenario)) {
           if (scenario !== 'old_motion') {
             const actionButton = [...document.querySelectorAll('.action-btn')].find(b => b.textContent.trim().startsWith(scenario === 'check_motion' ? '체크' : '콜'));
@@ -554,6 +562,7 @@ class InvitationPageBrowserTests(unittest.TestCase):
                 cases += [(scenario, '1000,700') for scenario in ('resume_accept', 'resume_decline', 'resume_failure', 'resume_slow')]
                 cases += [(scenario, '390,844') for scenario in ('resume_accept', 'resume_decline')]
                 cases += [('positions', '1000,700'), ('positions', '390,844')]
+                cases += [(scenario, size) for scenario in ('opponent_check', 'opponent_raise') for size in ('1000,700', '390,844')]
                 cases += [(scenario, size) for scenario in ('deal_heads', 'deal_multi', 'deal_elapsed', 'deal_reduced', 'deal_resumed', 'deal_resize', 'deal_origin') for size in ('1000,700', '390,844')]
                 cases += [(scenario, size) for scenario in ('board_flop', 'board_turn', 'board_elapsed', 'board_reduced', 'board_resize', 'board_origin') for size in ('1000,700', '390,844')]
                 cases += [(scenario, size) for scenario in ('station_empty', 'station_complete', 'station_live') for size in ('1000,700', '390,844')]
@@ -624,6 +633,8 @@ class InvitationPageBrowserTests(unittest.TestCase):
                             expected.update(joins=1, table=True, chips=1 if scenario in ('bet_motion', 'opponent_motion') else 0)
                             if scenario in ('bet_motion', 'opponent_motion'):
                                 expected['moved'] = True
+                        elif scenario in ('opponent_check', 'opponent_raise'):
+                            expected.update(joins=1, table=True, text='체크' if scenario == 'opponent_check' else '레이즈 40', visible=True)
                         elif scenario == 'positions':
                             expected.update(joins=1, table=True, own='BTNSB', opponent='BB', waiting=False)
                         elif scenario in ('accept', 'login'):
