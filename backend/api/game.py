@@ -10,6 +10,7 @@ router = APIRouter(prefix='/api', tags=['game'])
 class Create(BaseModel):
     name: str = Field(max_length=100)
     ai: bool = False
+    showHandProbabilities: bool = Field(default=False, strict=True)
 
 
 class Join(BaseModel):
@@ -53,7 +54,7 @@ class Invitation(BaseModel):
 
 @router.post('/create')
 async def create(body: Create, user=Depends(current_user)):
-    return await game.create_room(user['nickname'], body.ai, user['id'])
+    return await game.create_room(user['nickname'], body.ai, user['id'], show_hand_probabilities=body.showHandProbabilities)
 
 
 @router.post('/join')

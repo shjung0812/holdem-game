@@ -425,9 +425,10 @@ def clean_name(name):
     return name
 
 
-async def create_room(name, ai, user_id=None):
+async def create_room(name, ai, user_id=None, *, show_hand_probabilities=False):
     async with rooms.lock:
         room = rooms.create(clean_name(name), ai)
+        room['showHandProbabilities'] = show_hand_probabilities
         room['players'][0]['userId'] = user_id
         room['players'][0]['lastSeen'] = time.time()
         if history_enabled() and user_id:

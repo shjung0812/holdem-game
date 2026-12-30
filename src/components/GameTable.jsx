@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AutoStartToggle from './AutoStartToggle.jsx';
 import TableChat from './TableChat.jsx';
 import PotAward from './PotAward.jsx';
@@ -12,6 +12,7 @@ import PlayerHand from './PlayerHand.jsx';
 import PlayerSeat from './PlayerSeat.jsx';
 import PlayingCard from './PlayingCard.jsx';
 import InviteDialog from './InviteDialog.jsx';
+import HandGuide from './HandGuide.jsx';
 import { copyText } from '../copyText.js';
 import './crowded-table.css';
 
@@ -23,6 +24,12 @@ export default function GameTable({ session, snapshot, notice, reconnecting, onA
   const [previousTurn, setPreviousTurn] = useState(null);
   const [inviting, setInviting] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const guideButton = useRef(null);
+  const closeGuide = useCallback(() => {
+    setGuideOpen(false);
+    guideButton.current?.focus();
+  }, []);
   const [actionCue, setActionCue] = useState(null);
   const [, updateClock] = useState(0);
   const me = snapshot.players.find(player => player.id === session.id);
@@ -91,12 +98,14 @@ export default function GameTable({ session, snapshot, notice, reconnecting, onA
           <span className="live-dot" /><span>PRIVATE TABLE</span><b>{session.code}</b>
           <button aria-label="방 코드 복사" onClick={copyCode}>▢</button>
         </div>
+        <button ref={guideButton} className="leave" type="button" aria-expanded={guideOpen} aria-controls="hand-guide" onClick={() => setGuideOpen(value => !value)}>족보 안내</button>
         {snapshot.gameId && !snapshot.closingReason && <button className="leave" onClick={() => setInviteOpen(true)}>친구 초대</button>}
         {me.isHost && !snapshot.closingReason && <button className="leave" onClick={onClose}>방 종료</button>}
         <button className="leave" onClick={onLeave}>나가기 <span>↗</span></button>
       </header>
       {reconnecting && <div role="status">서버에 다시 연결하고 있습니다. 최신 게임 상태를 확인하는 중입니다.</div>}
       {snapshot.closingReason && <div role="status">현재 핸드 정산 후 방이 종료됩니다.</div>}
+      {guideOpen && <HandGuide snapshot={snapshot} player={me} onClose={closeGuide} />}
       {inviteOpen && <InviteDialog gameId={snapshot.gameId} onClose={() => setInviteOpen(false)} />}
 
       <div className="game-content">

@@ -14,7 +14,7 @@ async function request(url, payload) {
   return result;
 }
 
-export const createRoom = (name, ai = false) => request('/api/create', { name, ai });
+export const createRoom = (name, ai = false, showHandProbabilities = false) => request('/api/create', { name, ai, showHandProbabilities });
 export const joinRoom = (name, code) => request('/api/join', { name, code });
 export const joinInvitation = gameId => request('/api/games/join-invitation', { gameId });
 export const lastGame = () => request('/api/games/last');

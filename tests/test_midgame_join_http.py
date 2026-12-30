@@ -79,6 +79,17 @@ class MidgameJoinHTTPTests(unittest.TestCase):
         self.assertEqual(status, 200, result)
         return result
 
+    def test_probability_setting_is_shared_with_invited_player(self):
+        status, host = self.request('/api/create', 'guide-host', {'name': 'host', 'ai': False, 'showHandProbabilities': True})
+        self.assertEqual(status, 200)
+        host_state = self.state(host, 'guide-host')
+        self.assertTrue(host_state['showHandProbabilities'])
+        status, guest = self.request('/api/games/join-invitation', 'guide-guest', {'gameId': host_state['gameId']})
+        self.assertEqual(status, 200)
+        self.assertTrue(self.state(guest, 'guide-guest')['showHandProbabilities'])
+        status, _ = self.request('/api/create', 'invalid-guide', {'name': 'host', 'showHandProbabilities': 'true'})
+        self.assertEqual(status, 422)
+
     def test_invitation_waits_until_next_hand_over_http(self):
         status, host = self.request('/api/create', 'host', {'name': 'host', 'ai': False})
         self.assertEqual(status, 200)

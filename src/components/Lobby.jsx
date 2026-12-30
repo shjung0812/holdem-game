@@ -1,12 +1,14 @@
 import { useState } from 'react';
+import './hand-guide.css';
 
 export default function Lobby({ error, onEnter, user, onLogout }) {
   const [name] = useState(user.nickname);
   const [code, setCode] = useState('');
+  const [showHandProbabilities, setShowHandProbabilities] = useState(false);
 
   function submit(event, kind) {
     event.preventDefault();
-    onEnter(kind, name.trim(), code);
+    onEnter(kind, name.trim(), code, showHandProbabilities);
   }
 
   return (
@@ -21,6 +23,10 @@ export default function Lobby({ error, onEnter, user, onLogout }) {
       <form className="entry-card" onSubmit={event => submit(event, 'create')}>
         <label htmlFor="name">닉네임</label>
         <input id="name" maxLength="18" placeholder="테이블에서 쓸 이름" autoComplete="nickname" value={name} readOnly />
+        <label className="probability-setting">
+          <input type="checkbox" checked={showHandProbabilities} onChange={event => setShowHandProbabilities(event.target.checked)} />
+          <span><strong>족보 확률 보기</strong><small>새로 만드는 방의 모든 참가자에게 적용돼요.</small></span>
+        </label>
         <div className="entry-actions">
           <button className="primary" type="button" onClick={event => submit(event, 'ai')}>AI와 대전 <span>✦</span></button>
           <button className="secondary create-human" type="submit">새 테이블 만들기 <span>↗</span></button>

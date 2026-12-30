@@ -20,12 +20,12 @@
 | POST `/api/auth/logout` | 세션 쿠키 | 200 `{"ok":true}` 및 쿠키 삭제 | 403 요청 출처 오류 |
 | POST `/api/auth/password-reset/request` | `email` | 200 재설정 안내 | 400 입력 오류, 429 요청 제한, 503 발송 실패 |
 | POST `/api/auth/password-reset/confirm` | `code`, `password` | 200 변경 완료. 해당 계정의 모든 세션 무효화 | 400 유효하지 않거나 만료된 코드·비밀번호 오류, 429 요청 제한 |
-| POST `/api/create` | `{"name":"별명","ai":true}`. `name`은 호환용이며 계정 닉네임 사용 | 200 `{"id":"...","code":"1234"}` | 401 비로그인, 400 방 생성 불가, 422 형식 오류 |
+| POST `/api/create` | `{"name":"별명","ai":true,"showHandProbabilities":false}`. `name`은 호환용이며 계정 닉네임 사용. `showHandProbabilities`는 선택 불리언이며 기본값은 `false` | 200 `{"id":"...","code":"1234"}` | 401 비로그인, 400 방 생성 불가, 422 형식 오류 |
 | POST `/api/join` | `{"name":"별명","code":"1234"}`. `name`은 호환용 | 200 `{"id":"...","code":"1234"}`. 기존 계정 참가자는 진행 중에도 자기 좌석 복구 | 401 비로그인, 400 방 없음·정원 초과·진행 중, 422 형식 오류 |
 | POST `/api/games/join-invitation` | `{"gameId":"게임 고유 ID"}`와 로그인 세션 | 200 `{"id":"...","code":"1234"}` | 401 비로그인, 400 종료·없는 방·정원 초과, 422 게임 ID 형식 오류 |
 | POST `/api/ai/invite` | `{"code":"1234","id":"호스트 세션 ID"}` | 200 `{"ok":true}` | 400 호스트가 아님·대기실 아님·AI 중복·정원 초과, 404 세션 없음, 422 형식 오류 |
 | POST `/api/settings/auto-start` | `{"code":"1234","id":"호스트 세션 ID","enabled":false}` | 200 `{"ok":true,"autoStart":false}` | 400 호스트가 아님, 404 세션 없음, 422 형식 오류 |
-| GET `/api/state` | 쿼리 `code`, `id` | 200 게임 상태와 초대용 `gameId`, 공개 패, 참가자별 현재 핸드 `positionNames` 배열, `lastAction`, `autoStart`, `turnVersion`, 서버 시각·차례 시각, `chat`, `aiThinking` | 404 세션 없음, 422 필수값 누락 |
+| GET `/api/state` | 쿼리 `code`, `id` | 200 게임 상태와 초대용 `gameId`, 공개 패, 방별 `showHandProbabilities`, 참가자별 현재 핸드 `positionNames` 배열, `lastAction`, `autoStart`, `turnVersion`, 서버 시각·차례 시각, `chat`, `aiThinking` | 404 세션 없음, 422 필수값 누락 |
 | POST `/api/action` | `{"code":"1234","id":"...","action":"call","handNumber":1,"turnVersion":1}`. 레이즈는 `amount`로 라운드 총액 지정 | 200 `{"ok":true}` | 400 차례·행동·금액 오류, 전환 대기 또는 오래된 핸드·차례, 404 세션 없음, 422 형식 오류 |
 | POST `/api/chat` | `{"code":"1234","id":"...","text":"안녕하세요"}` (최대 240자) | 200 `{"ok":true}` | 400 빈 메시지, 404 세션 없음, 422 형식 오류 |
 

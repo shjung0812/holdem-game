@@ -1,0 +1,28 @@
+.probability-setting { display:flex!important; align-items:flex-start; gap:10px; margin:14px 0 16px!important; cursor:pointer; color:#e8eee7!important; }
+.entry-card .probability-setting input { width:18px!important; height:18px!important; margin:2px 0 0; accent-color:#cde87a; flex:none; }
+.probability-setting strong { display:block; font-size:13px; }
+.probability-setting small { display:block; color:#aab9ac; line-height:1.5; margin-top:3px; }
+.hand-guide { position:fixed; z-index:100; right:24px; top:76px; width:min(390px,calc(100vw - 32px)); max-height:calc(100dvh - 100px); overflow:auto; padding:20px; border:1px solid #a18556; border-radius:14px; background:#181b1b; color:#f3ebdb; box-shadow:0 14px 50px #000a; }
+.hand-guide-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.hand-guide-heading h2 { margin:5px 0 0; font-size:21px; }
+.hand-guide-eyebrow { font-size:10px; letter-spacing:.16em; color:#d8bd87; }
+.hand-guide-close { border:1px solid #8b795d; background:transparent; color:#f3ebdb; border-radius:8px; width:38px; height:38px; cursor:pointer; }
+.hand-guide-close:focus-visible,.hand-guide-rank summary:focus-visible { outline:2px solid #d6ee87; outline-offset:2px; }
+.hand-guide-intro { color:#c6bdae; line-height:1.5; font-size:13px; }
+.hand-guide-context { display:grid; gap:7px; background:#252a24; border:1px solid #73846755; border-radius:9px; padding:12px; color:#dce8cd; line-height:1.45; font-size:12px; }
+.hand-guide-context small { color:#bec8b8; font-size:11px; }
+.hand-guide-label { display:flex; justify-content:space-between; margin:18px 2px 7px; color:#b0a694; font-size:11px; }
+.hand-guide-list { display:grid; gap:6px; }
+.hand-guide-rank { background:#252626; border:1px solid #ffffff14; border-radius:8px; }
+.hand-guide-rank summary { cursor:pointer; list-style:none; display:flex; justify-content:space-between; gap:8px; padding:11px 12px; font-size:13px; }
+.hand-guide-rank summary::-webkit-details-marker { display:none; }
+.hand-guide-rank summary b { color:#c7a96e; font-size:11px; margin-right:5px; }
+.hand-guide-rank summary strong { color:#d5ed9b; font-size:12px; }
+.hand-guide-description { display:grid; gap:5px; padding:0 12px 12px 32px; color:#c9c6bc; font-size:12px; line-height:1.5; }
+.hand-guide-example { color:#f4d796; letter-spacing:.03em; }
+@media (max-width:700px) { .hand-guide { top:auto; right:0; bottom:0; width:100%; max-height:min(68dvh,650px); border-radius:18px 18px 0 0; padding:18px 18px max(18px,env(safe-area-inset-bottom)); } }
+@media (max-width:430px) {
+  .salon .topbar { gap:4px; }
+  .salon .topbar .brand > span:nth-child(2) { display:none; }
+  .salon .topbar .leave { white-space:nowrap; }
+}

@@ -311,6 +311,6 @@ def view(room, player_id):
     last_action = dict(last_action, playerId=public_id(last_action['playerId'])) if last_action else None
     return dict(code=room['code'], gameId=room['gameId'], phase=room['phase'], handNumber=room['handNumber'], board=room['board'], pot=room['pot'],
         currentBet=room['currentBet'], minimumRaise=room['minimumRaise'], turnPlayerId=public_id(room['players'][room['turnIndex']]['id']) if room['turnIndex'] is not None else None,
-        players=players, result=result, nextHandSeconds=max(0, int(room['nextHandAt']-time.time()+.999)) if room['nextHandAt'] else None,
+        players=players, result=result, showHandProbabilities=room.get('showHandProbabilities', False), nextHandSeconds=max(0, int(room['nextHandAt']-time.time()+.999)) if room['nextHandAt'] else None,
         message=room['message'], smallBlind=room['smallBlind'], bigBlind=room['bigBlind'], chat=room['messages'][-40:], aiThinking=room['aiThinking'],
         autoStart=room['autoStart'], closingReason=room.get('closingReason'), turnVersion=room['turnVersion'], turnReadyAt=room['turnReadyAt'], turnEndsAt=room['turnEndsAt'], serverTime=time.time(), lastAction=last_action)

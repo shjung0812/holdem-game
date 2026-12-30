@@ -135,13 +135,13 @@ export function useGame(user) {
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, [session, refresh]);
 
-  const enterRoom = useCallback(async (kind, name, code) => {
+  const enterRoom = useCallback(async (kind, name, code, showHandProbabilities = false) => {
     resumeQuerySequence.current += 1;
     setError('');
     setNotice('');
     try {
       const nextSession = kind === 'create' || kind === 'ai'
-        ? await createRoomRequest(name, kind === 'ai')
+        ? await createRoomRequest(name, kind === 'ai', showHandProbabilities)
         : await joinRoomRequest(name, code);
       const roomSession = { ...nextSession, name };
       sessionStorage.setItem('river-room', JSON.stringify({ owner: user.id, session: roomSession }));

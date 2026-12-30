@@ -34,7 +34,7 @@ class ModeAMysqlRollbackTests(unittest.IsolatedAsyncioTestCase):
             with patch.object(history, 'connect', same_transaction), \
                  patch.dict(os.environ, {'RIVER_HISTORY_ENABLED': '1'}), \
                  patch.object(game, 'schedule'), patch.object(game, 'schedule_chat'):
-                host = await game.create_room('host', False, ids[0])
+                host = await game.create_room('host', False, ids[0], show_hand_probabilities=True)
                 code = host['code']
                 guest = await game.join_room(code, 'guest', ids[1])
                 room = rooms.rooms[code]
@@ -53,6 +53,7 @@ class ModeAMysqlRollbackTests(unittest.IsolatedAsyncioTestCase):
                 with patch.object(history, 'load_active_snapshots', return_value=[saved]):
                     await game.restore_rooms()
                 restored = rooms.rooms[code]
+                self.assertTrue(restored['showHandProbabilities'])
                 self.assertEqual(restored['departedPlayers'][ids[1]]['chips'], 735)
                 returned = await game.resume_game(ids[1], room['gameId'])
                 player = next(p for p in restored['players'] if p['id'] == returned['id'])

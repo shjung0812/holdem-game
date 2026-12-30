@@ -22,6 +22,7 @@ let resumes = 0;
 let lastCalls = 0;
 let stateCalls = 0;
 let acted = false;
+let creationPayload = null;
 let checkingLast = false;
 let lobbyDuringCheck = false;
 if (scenario === 'timeout_return') sessionStorage.setItem('river-room', JSON.stringify({owner:'user',session:{id:'player-id',code:'1234',name:'player'}}));
@@ -35,6 +36,7 @@ window.fetch = async (url, options) => {
   }
   else if (path === '/api/auth/login') result = {user: fakeUser};
   else if (path === '/api/action') { acted = true; result = {ok:true}; }
+  else if (path === '/api/create') { creationPayload = JSON.parse(options.body); result = {id:'player-id',code:'1234'}; }
   else if (path === '/api/games/resume') {
     resumes++;
     if (scenario === 'resume_failure') { status = 400; result = {error:'복귀할 수 없습니다.'}; }
@@ -66,6 +68,19 @@ window.fetch = async (url, options) => {
   if (path === '/api/state' && scenario === 'timeout_return' && ++stateCalls === 1) {
     status = 404; result = {error:'방을 찾을 수 없습니다.'};
   }
+  if (path === '/api/state' && scenario.startsWith('create_')) result.showHandProbabilities = creationPayload?.showHandProbabilities;
+  if (path === '/api/state' && ['guide_on', 'guide_off'].includes(scenario)) {
+    result.showHandProbabilities = scenario === 'guide_on';
+    result.phase = acted ? 'turn' : 'flop';
+    result.handNumber = 1;
+    result.board = [{rank:'Q',suit:'♠'}, {rank:'J',suit:'♠'}, {rank:'2',suit:'♦'}];
+    if (acted) result.board.push({rank:'10',suit:'♠'});
+    result.players[0].holeCards = [{rank:'A',suit:'♠'}, {rank:'K',suit:'♠'}];
+    result.players[0].streetBet = 0;
+    result.currentBet = 20;
+    result.turnPlayerId = 'player-id';
+    result.turnVersion = 1;
+  }
   if (path === '/api/state' && ['positions', 'bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'].includes(scenario)) {
     result.phase = 'preflop';
     result.handNumber = 1;
@@ -95,6 +110,19 @@ const button = label => [...document.querySelectorAll('button')].find(b => b.tex
 window.addEventListener('load', async () => {
   const output = document.createElement('pre'); output.id = 'browser-test-result';
   try {
+    if (scenario.startsWith('create_')) {
+      await waitFor(() => document.querySelector('.entry-card'));
+      const checkbox = document.querySelector('.probability-setting input');
+      const initial = checkbox.checked;
+      if (scenario === 'create_on') checkbox.click();
+      document.querySelector('.create-human').click();
+      await waitFor(() => document.querySelector('[aria-label="홀덤 테이블"]'));
+      button('족보 안내').click();
+      await waitFor(() => document.querySelector('.hand-guide'));
+      output.textContent = JSON.stringify({initial, sent:creationPayload.showHandProbabilities, column:document.querySelector('.hand-guide-label').textContent.includes('최종 족보 확률')});
+      document.body.append(output);
+      return;
+    }
     if (scenario === 'login') {
       await waitFor(() => document.querySelector('.auth-card'));
       const setValue = (input, value) => {
@@ -153,7 +181,25 @@ window.addEventListener('load', async () => {
         output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,error,remained,lobby:true,staleError:document.body.textContent.includes(error)});
       } else {
         await waitFor(() => document.querySelector('[aria-label="홀덤 테이블"]'));
-        if (['bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'].includes(scenario)) {
+        if (scenario === 'guide_on' || scenario === 'guide_off') {
+          const navBoxes = [...document.querySelector('.topbar').children].map(element => element.getBoundingClientRect());
+          const navReadable = navBoxes.every((box, i) => box.left >= 0 && box.right <= window.innerWidth && (!i || navBoxes[i-1].right <= box.left));
+          button('족보 안내').click();
+          await waitFor(() => document.querySelectorAll('.hand-guide-rank').length === 9);
+          const hasProbabilityColumn = document.querySelector('.hand-guide-label').textContent.includes('최종 족보 확률');
+          const list = document.querySelector('.hand-guide').textContent;
+          let updated = false;
+          if (scenario === 'guide_on') {
+            await waitFor(() => document.querySelector('.hand-guide-rank strong')?.textContent.includes('%'));
+            const callButton = [...document.querySelectorAll('.action-btn')].find(b => b.textContent.trim().startsWith('콜'));
+            callButton.click();
+            await waitFor(() => acted && document.querySelector('.hand-guide-context').textContent.includes('현재 내 족보 · 스트레이트 플러시'));
+            updated = true;
+          }
+          document.querySelector('.hand-guide-close').click();
+          await waitFor(() => !document.querySelector('.hand-guide'));
+          output.textContent = JSON.stringify({onlyInvitation,beforeJoin,joins,table:true,navReadable,hasProbabilityColumn,hasRanking:list.includes('스트레이트 플러시'),updated,closed:!document.querySelector('.hand-guide')});
+        } else if (['bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'].includes(scenario)) {
           if (scenario !== 'old_motion') {
             const actionButton = [...document.querySelectorAll('.action-btn')].find(b => b.textContent.trim().startsWith(scenario === 'check_motion' ? '체크' : '콜'));
             actionButton.click();
@@ -221,10 +267,12 @@ class InvitationPageBrowserTests(unittest.TestCase):
                 cases += [('positions', '1000,700'), ('positions', '390,844')]
                 cases += [(scenario, '1000,700') for scenario in ('bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion')]
                 cases += [('bet_motion', '390,844'), ('timeout_return', '1000,700')]
+                cases += [(scenario, size) for scenario in ('guide_on', 'guide_off') for size in ('1000,700', '390,844')]
+                cases += [(scenario, '390,844') for scenario in ('create_on', 'create_off')]
                 for scenario, window_size in cases:
                     with self.subTest(scenario=scenario, window_size=window_size):
                         invitation = 'bad' if scenario == 'invalid' else 'a' * 32
-                        query = f'scenario={scenario}' if scenario.startswith('resume_') or scenario == 'timeout_return' else f'invite={invitation}&scenario={scenario}'
+                        query = f'scenario={scenario}' if scenario.startswith(('resume_', 'create_')) or scenario == 'timeout_return' else f'invite={invitation}&scenario={scenario}'
                         url = f'http://127.0.0.1:{server.server_port}/?{query}'
                         command = [CHROME, '--headless', '--no-sandbox', '--disable-gpu',
                                    '--disable-dev-shm-usage', '--window-size=' + window_size, '--virtual-time-budget=6000']
@@ -235,7 +283,9 @@ class InvitationPageBrowserTests(unittest.TestCase):
                         self.assertEqual(len(content), 2, '초대 흐름의 결과를 읽지 못했습니다')
                         actual = json.loads(content[1].split('</pre>', 1)[0])
                         expected = {'onlyInvitation': True, 'beforeJoin': 0}
-                        if scenario.startswith('resume_') or scenario == 'timeout_return':
+                        if scenario.startswith('create_'):
+                            expected = {'initial':False, 'sent':scenario == 'create_on', 'column':scenario == 'create_on'}
+                        elif scenario.startswith('resume_') or scenario == 'timeout_return':
                             expected = {'onlyResume': True, 'beforeResume': 0}
                             if scenario in ('resume_accept', 'timeout_return'):
                                 expected.update(resumes=1, table=True)
@@ -243,6 +293,8 @@ class InvitationPageBrowserTests(unittest.TestCase):
                                 expected.update(resumes=1, error='복귀할 수 없습니다.', remained=True, lobby=True, staleError=False)
                             else:
                                 expected.update(resumes=0, lobby=True, lobbyDuringCheck=False)
+                        elif scenario in ('guide_on', 'guide_off'):
+                            expected.update(joins=1, table=True, navReadable=True, hasProbabilityColumn=scenario == 'guide_on', hasRanking=True, updated=scenario == 'guide_on', closed=True)
                         elif scenario in ('bet_motion', 'opponent_motion', 'check_motion', 'old_motion', 'reduced_motion'):
                             expected.update(joins=1, table=True, chips=3 if scenario in ('bet_motion', 'opponent_motion') else 0)
                             if scenario in ('bet_motion', 'opponent_motion'):
