@@ -9,7 +9,7 @@ export GIT_TERMINAL_PROMPT=0
 
 [[ "$(git branch --show-current)" == main ]] || { echo 'Server branch is not main.' >&2; exit 1; }
 [[ -z "$(git status --porcelain)" ]] || { echo 'Server has uncommitted changes.' >&2; exit 1; }
-sudo -n -v || { echo 'Passwordless sudo is required for service restart.' >&2; exit 1; }
+sudo -n /usr/bin/systemctl is-active --quiet river.service || { echo 'Service is not active or passwordless sudo is unavailable.' >&2; exit 1; }
 git fetch origin main
 [[ "$(git rev-parse FETCH_HEAD)" == "$commit" ]] || { echo 'main changed since this run started; run the workflow again.' >&2; exit 1; }
 git merge --ff-only "$commit"
