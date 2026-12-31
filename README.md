@@ -51,3 +51,7 @@ PC에서는 `http://localhost:5173`, 같은 Wi-Fi의 휴대폰에서는 `http://
 `RIVER_HISTORY_ENABLED=1`이면 A 모드의 이력과 현재 방의 복구 상태를 MySQL에 저장합니다. 서버 시작 시 저장된 활성 방을 복구합니다. 마이그레이션은 `backend/migrations/`에 있으며 기존 DB에는 순서대로 한 번 적용해야 합니다. DB 저장 실패 시 해당 방을 일시 중지하며 서버 재시작 시 마지막으로 확정된 상태로 복구합니다. B 모드와 리포트 조회는 구현 전입니다.
 
 `server/`는 이전 Node.js 구현이며 기본 실행 경로는 `backend/`입니다.
+
+## 배포
+
+GitHub Actions의 `Deployment`는 `main`에 push하거나 수동으로 실행할 때 빌드와 테스트를 수행합니다. 성공하면 SSH로 Ubuntu 서버의 코드를 갱신하고 화면을 빌드한 뒤 `river.service`를 재시작합니다. 문서만 변경해도 배포가 실행되며, 재시작은 진행 중인 게임에 영향을 줄 수 있습니다. 서버 코드 갱신 이후의 실패는 자동 롤백하지 않습니다. 설정과 확인 범위는 [배포 계획](output/plans/2026-12-31-manual-deployment-plan.md)을 참고하세요.
