@@ -55,3 +55,27 @@ PC에서는 `http://localhost:5173`, 같은 Wi-Fi의 휴대폰에서는 `http://
 ## 배포
 
 GitHub Actions의 `Deployment`는 `main`에 push하거나 수동으로 실행할 때 빌드와 테스트를 수행합니다. 성공하면 SSH로 Ubuntu 서버의 코드를 갱신하고 화면을 빌드한 뒤 `river.service`를 재시작합니다. 문서만 변경해도 배포가 실행되며, 재시작은 진행 중인 게임에 영향을 줄 수 있습니다. 서버 코드 갱신 이후의 실패는 자동 롤백하지 않습니다. 설정과 확인 범위는 [배포 계획](output/plans/2026-12-31-manual-deployment-plan.md)을 참고하세요.
+
+## 로컬 Docker 실행
+
+Docker Engine과 Compose가 필요합니다. 기존 서버의 `river.service`와 GitHub Actions 배포는 그대로 유지합니다. React 빌드와 FastAPI를 담은 이미지로 두 컨테이너를 실행하며 MySQL은 외부 서버를 사용합니다.
+
+1. `cp .env.example .env.docker`로 설정 파일을 만들고 접속 정보를 입력합니다. `.env.docker`는 Git과 이미지에 포함되지 않습니다. 쓰기 작업이 운영 데이터에 영향을 줄 수 있으므로 별도 테스트 데이터베이스와 계정을 사용하세요. 컨테이너 안의 `localhost`는 호스트가 아니라 컨테이너 자신입니다. MySQL 서버에서 컨테이너의 연결을 허용해야 합니다.
+2. `docker compose --env-file .env.docker up --build`로 실행하고 `http://localhost:3000`과 `http://localhost:3001`에서 각각 화면을 확인합니다. 각 주소의 `/api/health`도 확인할 수 있습니다. 종료는 `docker compose down`입니다. health 응답은 DB 연결을 보장하지 않으므로 가입·로그인과 방 생성도 확인하세요.
+3. 개발용 비밀번호 재설정 코드는 Docker의 `outbox` 볼륨에 저장합니다. `docker compose exec app ls -l /app/.local-data/outbox`로 파일을 확인하고 `docker compose exec app cat /app/.local-data/outbox/<파일명>`으로 읽을 수 있습니다. 코드 파일에는 민감한 정보가 있으므로 보호하세요. `docker compose down -v`는 이 볼륨을 삭제합니다.
+
+`VITE_PUBLIC_APP_ORIGIN`은 이미지 빌드 시 적용됩니다. 비우면 브라우저 주소를 사용하며 변경 후 다시 빌드해야 합니다. 기본 포트는 로컬 컴퓨터에만 공개됩니다. 휴대폰으로 확인하려면 `compose.yaml`의 포트 바인딩과 초대 주소를 접근 가능한 주소로 바꾸고 네트워크 접근을 제한하세요. MySQL CA가 필요한 경우 인증서 파일을 별도로 읽기 전용 마운트하고 `MYSQL_SSL_CA`에 컨테이너 내 경로를 지정합니다. `RIVER_HISTORY_ENABLED=1`을 사용하려면 기존 안내에 따라 스키마를 먼저 준비하세요. 이력 저장을 끄면 컨테이너 재시작 시 메모리의 방이 사라집니다. 앱은 단일 프로세스로 실행합니다.
+
+두 컨테이너는 같은 이미지와 테스트 DB를 사용하지만 게임방은 각 프로세스의 메모리에 따로 있습니다. 같은 DB의 방 복구 정보가 충돌하지 않도록 두 앱을 함께 실행할 때는 `.env.docker`에서 `RIVER_HISTORY_ENABLED`를 끄세요. 각 앱의 개발용 outbox는 별도 볼륨에 저장합니다. 두 번째 앱의 파일은 `docker compose exec app2 ls -l /app/.local-data/outbox`로 확인합니다.
+
+## Nginx 로컬 확인
+
+기존 서버의 서비스와 별도로 Nginx 컨테이너를 로컬에서 시험하는 설정입니다. 아래 명령은 `app`과 Nginx를 실행하며 `app2`는 시작하지 않습니다. `.env.docker`에는 테스트 DB 설정을 사용하세요.
+
+```sh
+docker compose --env-file .env.docker -f compose.yaml -f compose.nginx.yaml up --build nginx
+```
+
+브라우저에서 `http://localhost:8080`을 엽니다. 요청은 Nginx를 거쳐 `app`으로 전달됩니다. `/api/health`와 가입·로그인 등도 확인하세요. `Ctrl+C`로 멈추고 컨테이너를 제거하려면 같은 파일 옵션으로 `docker compose --env-file .env.docker -f compose.yaml -f compose.nginx.yaml down`을 실행합니다. 기존 앱의 3000번 포트와 Nginx의 8080번 포트는 로컬에서만 접근할 수 있습니다.
+
+이 설정은 HTTP 로컬 검증용이며 운영 배포 설정이 아닙니다. 실제 서버에는 기존 서비스의 포트와 접속 경로, HTTPS 인증서와 프록시 헤더, 인증 요청 제한의 클라이언트 IP 처리를 확인한 뒤 별도 구성이 필요합니다. Nginx를 거치면 현재 앱의 요청 제한은 프록시 주소를 기준으로 적용될 수 있습니다.

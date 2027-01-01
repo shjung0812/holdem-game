@@ -1,0 +1,15 @@
+**
+!package.json
+!package-lock.json
+!pyproject.toml
+!uv.lock
+!index.html
+!vite.config.js
+!public/
+!public/**
+!src/
+!src/**
+!backend/
+!backend/**
+backend/**/__pycache__/
+backend/**/*.pyc

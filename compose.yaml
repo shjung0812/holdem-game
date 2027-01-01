@@ -1,0 +1,16 @@
+services:
+  app:
+    image: holdem-game-app:latest
+    build:
+      context: .
+      args:
+        VITE_PUBLIC_APP_ORIGIN: ${VITE_PUBLIC_APP_ORIGIN:-}
+    env_file:
+      - .env.docker
+    ports:
+      - "127.0.0.1:5000:3000"
+    volumes:
+      - outbox:/app/.local-data/outbox
+
+volumes:
+  outbox:
