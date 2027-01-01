@@ -8,7 +8,7 @@ export default function InviteDialog({ gameId, onClose }) {
   const dialog = useRef(null);
   const linkInput = useRef(null);
   const [message, setMessage] = useState('');
-  const { link, hostname, error } = buildInvitation(gameId, import.meta.env.VITE_PUBLIC_APP_ORIGIN, window.location.origin);
+  const { link, hostname, error } = buildInvitation(gameId, window.location.origin);
   const localAddress = ['localhost', '127.0.0.1', '0.0.0.0', '[::1]'].includes(hostname);
 
   useEffect(() => {

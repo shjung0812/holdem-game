@@ -4,8 +4,6 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY index.html vite.config.js ./
 COPY src ./src
-ARG VITE_PUBLIC_APP_ORIGIN=""
-ENV VITE_PUBLIC_APP_ORIGIN=$VITE_PUBLIC_APP_ORIGIN
 RUN npm run build
 
 FROM python:3.12-slim-bookworm AS runtime

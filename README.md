@@ -25,7 +25,7 @@ npm run dev
 
 PC에서는 `http://localhost:5173`, 같은 Wi-Fi의 휴대폰에서는 `http://<컴퓨터 IP>:5173`으로 접속합니다. `npm start`는 화면을 빌드한 뒤 앱과 API를 3000번 포트에서 실행합니다. FastAPI 자동 문서는 서버의 `/docs`에서 확인할 수 있습니다.
 
-친구 초대 링크와 QR의 주소는 `.env`의 `VITE_PUBLIC_APP_ORIGIN`으로 지정합니다. 현재는 같은 네트워크의 휴대폰에서 접근할 수 있도록 `http://컴퓨터의내부IP:5173`을 사용합니다. 내부 IP가 바뀌거나 `npm start`로 실행해 포트가 바뀌면 설정도 변경합니다. 도메인을 등록한 뒤에는 `https://게임도메인`으로 바꿀 수 있습니다. 비워 두면 현재 브라우저의 주소를 사용합니다. 주소를 바꾼 후 Vite 개발 서버는 재시작하고, 배포 빌드는 다시 만들어야 합니다. HTTP에서는 로그인 정보가 암호화되지 않으므로 외부 공개 시 HTTPS를 구성하세요.
+친구 초대 링크와 QR은 초대하는 사람이 브라우저에서 접속한 주소를 사용합니다. 다른 기기에 공유하려면 해당 기기에서도 접근할 수 있는 주소로 접속하세요. HTTP에서는 로그인 정보가 암호화되지 않으므로 외부 공개 시 HTTPS를 구성하세요.
 
 ## 로그인과 비밀번호 재설정
 
@@ -64,7 +64,7 @@ Docker Engine과 Compose가 필요합니다. 기존 서버의 `river.service`와
 2. `docker compose --env-file .env.docker up --build`로 실행하고 `http://localhost:3000`과 `http://localhost:3001`에서 각각 화면을 확인합니다. 각 주소의 `/api/health`도 확인할 수 있습니다. 종료는 `docker compose down`입니다. health 응답은 DB 연결을 보장하지 않으므로 가입·로그인과 방 생성도 확인하세요.
 3. 개발용 비밀번호 재설정 코드는 Docker의 `outbox` 볼륨에 저장합니다. `docker compose exec app ls -l /app/.local-data/outbox`로 파일을 확인하고 `docker compose exec app cat /app/.local-data/outbox/<파일명>`으로 읽을 수 있습니다. 코드 파일에는 민감한 정보가 있으므로 보호하세요. `docker compose down -v`는 이 볼륨을 삭제합니다.
 
-`VITE_PUBLIC_APP_ORIGIN`은 이미지 빌드 시 적용됩니다. 비우면 브라우저 주소를 사용하며 변경 후 다시 빌드해야 합니다. 기본 포트는 로컬 컴퓨터에만 공개됩니다. 휴대폰으로 확인하려면 `compose.yaml`의 포트 바인딩과 초대 주소를 접근 가능한 주소로 바꾸고 네트워크 접근을 제한하세요. MySQL CA가 필요한 경우 인증서 파일을 별도로 읽기 전용 마운트하고 `MYSQL_SSL_CA`에 컨테이너 내 경로를 지정합니다. `RIVER_HISTORY_ENABLED=1`을 사용하려면 기존 안내에 따라 스키마를 먼저 준비하세요. 이력 저장을 끄면 컨테이너 재시작 시 메모리의 방이 사라집니다. 앱은 단일 프로세스로 실행합니다.
+기본 포트는 로컬 컴퓨터에만 공개됩니다. 휴대폰으로 확인하려면 `compose.yaml`의 포트 바인딩을 바꾸고 휴대폰에서 접근 가능한 주소로 접속하며 네트워크 접근을 제한하세요. MySQL CA가 필요한 경우 인증서 파일을 별도로 읽기 전용 마운트하고 `MYSQL_SSL_CA`에 컨테이너 내 경로를 지정합니다. `RIVER_HISTORY_ENABLED=1`을 사용하려면 기존 안내에 따라 스키마를 먼저 준비하세요. 이력 저장을 끄면 컨테이너 재시작 시 메모리의 방이 사라집니다. 앱은 단일 프로세스로 실행합니다.
 
 두 컨테이너는 같은 이미지와 테스트 DB를 사용하지만 게임방은 각 프로세스의 메모리에 따로 있습니다. 같은 DB의 방 복구 정보가 충돌하지 않도록 두 앱을 함께 실행할 때는 `.env.docker`에서 `RIVER_HISTORY_ENABLED`를 끄세요. 각 앱의 개발용 outbox는 별도 볼륨에 저장합니다. 두 번째 앱의 파일은 `docker compose exec app2 ls -l /app/.local-data/outbox`로 확인합니다.
 
