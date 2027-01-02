@@ -1,6 +1,6 @@
 services:
   app:
-    image: holdem-game-app:latest
+    image: ${RIVER_IMAGE:-holdem-game-app:latest}
     build:
       context: .
     env_file:
